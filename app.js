@@ -489,9 +489,6 @@
   function vHome() {
     head(false, true);
     var night = isNight();
-    var favs = getFavs();
-    var picks = favs.length ? favs.slice(0, 2) : (night ? ['breathe', 'book'] : ['book', 'sense']);
-    var secLabel = favs.length ? '我收藏的方式' : (night ? '适合今晚' : '也可以直接试试');
     var note = night ? pickMatchingNote() : null;
     return '<div class="orb-wrap">' +
       (catSay ? '<div class="orb-bubble">' + esc(catSay) + '</div>' : '') +
@@ -502,8 +499,6 @@
       noteBannerHtml(note) +
       '<a class="btn" href="#/quick">先缓 30 秒</a>' +
       '<a class="btn ghost" href="#/guided">我想慢慢说一说</a>' +
-      '<div class="sec-title">' + secLabel + '</div>' +
-      picks.map(function (t) { return exCard(t, false, false); }).join('') +
       '<div class="whisper">' + esc(homeWhisper) + '</div>';
   }
 
