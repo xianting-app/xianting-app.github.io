@@ -245,7 +245,7 @@
       } else {
         stopStageTimers();
         el2.textContent = '✓';
-        if (sub2) sub2.textContent = '这 10 秒，让大脑安静歇了一会儿。';
+        if (sub2) sub2.textContent = '十秒到了。';
         if (more2) more2.style.display = 'flex';
       }
     }, 1000);
@@ -302,8 +302,8 @@
     function updateTip() {
       if (!tip) return;
       tip.textContent = count > 0
-        ? '已完成 ' + count + ' 次 · 想再缓一会儿，可以继续长按'
-        : '按住圆圈，感受温度慢慢散开';
+        ? '已完成 ' + count + ' 次 · 想再停一会儿，可以继续按住'
+        : '按住圆圈 4 秒，或轻点下方按钮';
     }
     function updateUI() {
       var ratio = Math.min(1, ms / 4000);
@@ -335,7 +335,7 @@
           count++;
           if (ps) { ps.warmCount = count; ps.warmDone = true; }
           btn.classList.remove('holding'); btn.classList.add('done');
-          if (lbl) lbl.textContent = '手心暖起来了';
+          if (lbl) lbl.textContent = '光圈亮了';
           updateTip();
           resetTid = setTimeout(function () {
             if (!btn.classList.contains('holding') && lbl) lbl.textContent = '再长按一次';
@@ -418,7 +418,7 @@
         breathTid = setTimeout(function () { runPhase('exhale'); }, 1000);
       } else {
         orb.textContent = '慢慢呼出';
-        sub.textContent = cycle >= target ? '已完成 ' + target + ' 次，可以继续，也可以再呼吸一会儿' : '慢慢呼出 5 秒，松开肩膀';
+        sub.textContent = cycle >= target ? '已完成 ' + target + ' 次，可以停下，也可以再呼吸一会儿' : '慢慢呼出 5 秒，松开肩膀';
         breathTid = setTimeout(function () { runPhase('inhale'); }, 5000);
       }
     }
@@ -489,24 +489,23 @@
   function vHome() {
     head(false, true);
     var night = isNight();
-    var note = night ? pickMatchingNote() : null;
     return '<div class="orb-wrap">' +
       (catSay ? '<div class="orb-bubble">' + esc(catSay) + '</div>' : '') +
       '<button type="button" class="ambient-orb" data-act="pet" aria-label="轻触暖光"></button>' +
       '</div>' +
       '<div class="title center">' + esc(night ? CONTENT.home.nightTitle : CONTENT.home.dayTitle) + '</div>' +
       '<div class="sub center">' + esc(night ? CONTENT.home.nightSub : CONTENT.home.daySub) + '</div>' +
-      noteBannerHtml(note) +
-      '<a class="btn" href="#/quick">先缓 30 秒</a>' +
-      '<a class="btn ghost" href="#/guided">我想慢慢说一说</a>' +
+      '<a class="btn" href="#/practice/notice">带我缓一下</a>' +
+      '<a class="btn ghost" href="#/quick">跟着呼吸 30 秒</a>' +
+      '<div class="row-links"><a class="btn link" href="#/guided">我想慢慢说一说</a></div>' +
       '<div class="whisper">' + esc(homeWhisper) + '</div>';
   }
 
   function vQuick() {
     head(true, false);
-    return '<div class="p-meta"><div><div class="p-name">先缓 30 秒 · 3 次轻柔呼吸</div></div></div>' +
-      '<div class="title">先给自己 30 秒</div>' +
-      '<div class="sub">跟着光圈慢慢呼吸 3 次，稳一点就可以放下手机。</div>' +
+    return '<div class="p-meta"><div><div class="p-name">跟着呼吸 30 秒 · 3 次轻柔呼吸</div></div></div>' +
+      '<div class="title">跟着呼吸 30 秒</div>' +
+      '<div class="sub">跟着光圈慢慢呼吸 3 次，想停时，随时可以停。</div>' +
       '<div class="guide-stage">' +
         '<div class="breath-wrap">' +
           '<div class="breath" id="breath-orb">准备…</div>' +
@@ -514,7 +513,7 @@
         '</div>' +
       '</div>' +
       '<button type="button" class="btn" data-act="quick-done">' + (isNight() ? '先去休息' : '回到眼前的事') + '</button>' +
-      '<a class="btn ghost" href="#/practice/notice">还是在想，直接带我缓一缓</a>' +
+      '<a class="btn ghost" href="#/practice/notice">还是在想，带我缓一下</a>' +
       '<div class="row-links">' +
         '<a class="btn link" href="#/explore">我想选别的方式</a>' +
         '<a class="btn link" href="#/guided">慢慢说一说</a>' +
@@ -525,7 +524,7 @@
     head(false, true);
     var list = CONTENT.exploreOrder || ['breathe', 'book', 'friend', 'label', 'step', 'sense'];
     return '<div class="title">按此刻的状态挑一个</div>' +
-      '<div class="sub">找到最贴近你现在感受的那一张，点心形收藏到首页。</div>' +
+      '<div class="sub">找到最贴近你现在状态的那一张，点心形可以标记常用。</div>' +
       list.map(function (t) { return exCard(t, true, true); }).join('');
   }
 
@@ -543,10 +542,10 @@
       '<div class="grid2">' +
         '<a class="card click tint-amber" style="text-decoration:none;color:inherit" href="#/plan">' +
           '<div><div class="tool-badge badge-amber">' + ico('mail') + '</div><div class="name">下次又想起时</div></div>' +
-          '<div class="desc">' + (ncount ? '已留 ' + ncount + ' 张纸条，下次会自动浮现' : '给下次的自己留张纸条') + '</div></a>' +
+          '<div class="desc">' + (ncount ? '已留 ' + ncount + ' 张纸条，想看时来这里翻开' : '给下次的自己留张纸条') + '</div></a>' +
         '<a class="card click tint-sage" style="text-decoration:none;color:inherit" href="#/park">' +
           '<div><div class="tool-badge badge-sage">' + ico('tray') + '</div><div class="name">暂放一步</div></div>' +
-          '<div class="desc">' + (pcount ? '暂放着 ' + pcount + ' 件事' : '先放着，到时再决定') + '</div></a>' +
+          '<div class="desc">' + (pcount ? '暂放了 ' + pcount + ' 个下一步' : '先放着，需要时自己回来看') + '</div></a>' +
       '</div>' +
       '<div class="sec-title">安静玩一会儿</div><div class="sec-sub">慢慢玩，轻轻占住注意力</div>' +
       '<div class="grid2">' +
@@ -628,7 +627,7 @@
   function vPark() {
     head(true, false);
     var list = getPark();
-    var out = '<div class="title">暂放一步</div><div class="sub">想到也没关系，先把下一步放这里，到时再决定。</div>';
+    var out = '<div class="title">暂放一步</div><div class="sub">想到也没关系，先把下一步放这里，需要时自己回来看。</div>';
     if (!list.length) out += '<div class="card"><div class="desc">篮子是空的。最多放 3 条具体的下一步，例如「明天下午确认会议分工」。</div></div>';
     list.forEach(function (it) {
       out += '<div class="card"><div class="card-head"><span class="name">' + esc(it.text) + '</span>' +
@@ -640,6 +639,7 @@
     } else {
       out += '<div class="tip">篮子已满 3 条，移出一条后再放新的。</div>';
     }
+    out += '<div class="tip">这里不会发提醒，也不会自动清空，随时可以移出。</div>';
     return out;
   }
 
@@ -652,44 +652,37 @@
     }).join('') + '</div><div class="p-name">先缓一缓 · ' + (gd.step + 1) + '/3</div></div></div>';
 
     if (gd.step === 0) {
-      var savedNote = pickMatchingNote();
-      if (savedNote) out += noteBannerHtml(savedNote);
-      out += '<div class="title">是什么画面又冒出来了？</div>' +
-        '<div class="sub">可以详细写下当时的经过，或者只写最在意的一幕。</div>' +
-        '<textarea class="input" id="gd-scene" rows="5" maxlength="500" placeholder="把脑海里盘旋的那件事说出来吧…">' + esc(gd.scene) + '</textarea>' +
+      out += '<div class="title">想留个词或一句话吗？</div>' +
+        '<div class="sub">如果想写，可以只留一个词或一句话。不写也可以。</div>' +
+        '<textarea class="input" id="gd-scene" rows="3" maxlength="200" placeholder="留一个词或一句话（可选）">' + esc(gd.scene) + '</textarea>' +
         '<div class="feel-grid">' +
         g.scenePrompts.map(function (p) {
-          return '<button class="chip" data-act="gd-prompt" data-v="' + esc(p) + '">' + esc(p) + '</button>';
+          return '<button type="button" class="chip" data-act="gd-prompt" data-v="' + esc(p) + '">' + esc(p) + '</button>';
         }).join('') + '</div>' +
-        '<button class="btn" id="gd-next-btn" data-act="gd-next">' + (gd.scene.trim() ? '说出来了，继续' : '先跳过，去选感受') + '</button>' +
-        '<a class="btn link" href="#/practice/breathe">我现在太累了，直接呼吸放松</a>';
+        '<button type="button" class="btn" id="gd-next-btn" data-act="gd-next">' + (gd.scene.trim() ? '继续' : '跳过，去选感受') + '</button>' +
+        '<a class="btn link" href="#/practice/notice">先不写，直接带我缓一下</a>';
     } else if (gd.step === 1) {
-      out += '<div class="title">想到那一幕，你现在是什么感受？</div>' +
-        '<div class="sub">可以多选几个词，帮自己把混在一起的情绪认出来。</div>' +
+      out += '<div class="title">你现在更接近哪种感受？</div>' +
+        '<div class="sub">可以选几个词，也可以直接跳过。</div>' +
         '<div class="feel-grid">' +
         g.feelings.map(function (f) {
           var on = gd.feelings.indexOf(f) !== -1;
-          return '<button class="chip' + (on ? ' on' : '') + '" data-act="gd-feel" data-v="' + esc(f) + '">' + esc(f) + '</button>';
+          return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="gd-feel" data-v="' + esc(f) + '">' + esc(f) + '</button>';
         }).join('') + '</div>' +
-        '<textarea class="input" id="gd-note" rows="2" maxlength="160" placeholder="最让你难受或放不下的，是哪一点？（可选）">' + esc(gd.note) + '</textarea>' +
-        '<button class="btn" data-act="gd-next">帮我找对应的办法</button>' +
-        '<button class="btn link" data-act="gd-prev">上一步</button>';
+        '<button type="button" class="btn" data-act="gd-next">看看适合此刻的方式</button>' +
+        '<button type="button" class="btn link" data-act="gd-prev">上一步</button>';
     } else {
-      var summary = [];
-      if (gd.scene.trim()) {
-        var snippet = gd.scene.trim().length > 26 ? gd.scene.trim().slice(0, 26) + '…' : gd.scene.trim();
-        summary.push('关于<strong>「' + esc(snippet) + '」</strong>');
+      if (gd.feelings.length) {
+        out += '<div class="context-banner">你选的感受：<strong>【' + esc(gd.feelings.join('、')) + '】</strong></div>';
       }
-      if (gd.feelings.length) summary.push('你此刻带着<strong>【' + esc(gd.feelings.join('、')) + '】</strong>的感受');
-      if (summary.length) out += '<div class="context-banner">' + summary.join('，') + '。</div>';
-      out += '<div class="title">关于这件事，现在更接近哪种情况？</div>' +
-        '<div class="sub">选一个最贴近的，直接带你进入对应的动作。</div>' +
+      out += '<div class="title">现在更接近哪种情况？</div>' +
+        '<div class="sub">选一个最贴近的，直接开始。</div>' +
         g.branches.map(function (b) {
           return '<button type="button" class="card click ' + b.tint + '" data-act="gd-branch" data-v="' + b.target + '">' +
             '<div class="name">' + esc(b.title) + '</div>' +
             '<div class="desc">' + esc(b.desc) + '</div></button>';
         }).join('') +
-        '<button class="btn link" data-act="gd-prev">上一步</button>';
+        '<button type="button" class="btn link" data-act="gd-prev">上一步</button>';
     }
     return out;
   }
@@ -700,13 +693,12 @@
     var steps = CONTENT.practices[type] || CONTENT.practices.breathe;
     var meta = CONTENT.practiceMeta[type] || CONTENT.practiceMeta.breathe;
     if (!ps || ps.type !== type) {
-      var startIdx = (type === 'book' && sessionCtx && sessionCtx.scene) ? 1 : 0;
       ps = {
-        type: type, i: startIdx, floated: false, floatCount: 0, closed: false, pushed: false,
-        pickedTag: '', thoughtText: (sessionCtx && sessionCtx.scene) ? sessionCtx.scene : '',
+        type: type, i: 0, floated: false, floatCount: 0, closed: false, pushed: false,
+        pickedTag: '', thoughtText: '',
         huntDone: [], ctxCustom: '', ripples: 0, mistCleared: false, mistIdx: 0,
         warmDone: false, warmCount: 0,
-        bookTitle: (sessionCtx && sessionCtx.scene) ? sessionCtx.scene : '',
+        bookTitle: '',
         flipped: false, sortMap: {}, bmin: 1, val: '', stepText: ''
       };
     }
@@ -719,15 +711,6 @@
       }).join('') + '</div><div class="p-name">' + esc(meta.name) + ' · ' + (ps.i + 1) + '/' + steps.length + '</div></div>' +
       '</div>' +
       '<div class="title">' + esc(s.title) + '</div>';
-
-    if (sessionCtx && ps.i === (type === 'book' && sessionCtx.scene ? 1 : 0) && (sessionCtx.feelings.length || sessionCtx.scene)) {
-      var parts = [];
-      if (sessionCtx.feelings.length) parts.push('带着<strong>【' + esc(sessionCtx.feelings.join('、')) + '】</strong>的感受');
-      if (sessionCtx.scene) parts.push('关于刚刚写下的那件事');
-      var toggleHtml = sessionCtx.scene ? '<button class="ctx-toggle" data-act="ctx-toggle">' + (ctxOpen ? '收起原话' : '展开原话') + '</button>' : '';
-      var fullHtml = (sessionCtx.scene && ctxOpen) ? '<div class="ctx-full">' + esc(sessionCtx.scene) + (sessionCtx.note ? '\n\n最放不下的：' + esc(sessionCtx.note) : '') + '</div>' : '';
-      out += '<div class="context-banner">' + parts.join('，') + '，我们一步步来。' + toggleHtml + fullHtml + '</div>';
-    }
 
     if (s.text) out += '<div class="sub">' + esc(s.text) + '</div>';
 
@@ -750,7 +733,7 @@
           '<span class="hunt-check">' + ico('check', 'ico-sm') + '</span>' +
           '<div><div style="font-weight:500">' + esc(pt.label) + '</div><div class="tip" style="margin-top:2px">' + esc(pt.hint) + '</div></div></button>';
       }).join('') +
-      '<div class="ctx-meter">' + (ps.huntDone.length ? '已完成 ' + ps.huntDone.length + ' / ' + s.parts.length + ' 项' : '') + '</div>';
+      (!s.noCount ? '<div class="ctx-meter">' + (ps.huntDone.length ? '已完成 ' + ps.huntDone.length + ' / ' + s.parts.length + ' 项' : '') + '</div>' : '');
     }
     if (s.kind === 'breathe') {
       var bmin = ps.bmin || 1;
@@ -758,8 +741,8 @@
         '<div class="breath" id="breath-orb">准备…</div>' +
         '<div class="breath-sub" id="breath-sub">跟着圆圈的节奏慢慢来</div>' +
         '</div>' +
-        '<div class="center"><button class="chip' + (bmin === 1 ? ' on' : '') + '" data-act="bmin" data-v="1">3 次呼吸（约 1 分钟）</button>' +
-        '<button class="chip' + (bmin === 3 ? ' on' : '') + '" data-act="bmin" data-v="3">9 次呼吸（约 3 分钟）</button></div>';
+        '<div class="center"><button type="button" class="chip' + (bmin === 1 ? ' on' : '') + '" data-act="bmin" data-v="1">3 次呼吸（约 30 秒）</button>' +
+        '<button type="button" class="chip' + (bmin === 3 ? ' on' : '') + '" data-act="bmin" data-v="3">9 次呼吸（约 90 秒）</button></div>';
     }
     if (s.kind === 'holdWarm') {
       var wc = ps.warmCount || 0;
@@ -768,7 +751,7 @@
           '<svg class="hold-svg" viewBox="0 0 152 152"><circle class="hold-track" cx="76" cy="76" r="68"/><circle class="hold-prog" id="hold-prog" cx="76" cy="76" r="68"/></svg>' +
           '<span class="hold-label" id="hold-label">' + (wc > 0 ? '再长按一次' : '长按 4 秒') + '</span>' +
         '</button>' +
-        '<div class="tip center" id="hold-tip">' + (wc > 0 ? '已完成 ' + wc + ' 次 · 想再缓一会儿，可以继续长按' : '按住圆圈，感受温度慢慢散开') + '</div>' +
+        '<div class="tip center" id="hold-tip">' + (wc > 0 ? '已完成 ' + wc + ' 次 · 想再停一会儿，可以继续按住' : '按住圆圈 4 秒，或轻点下方按钮') + '</div>' +
         '<button type="button" class="btn link" id="warm-auto-btn">用点击代替长按（自动亮起 4 秒）</button></div>';
     }
     if (s.kind === 'ripple') {
@@ -794,20 +777,21 @@
         '</div>';
     }
     if (s.kind === 'book') {
-      var rawTitle = ps.bookTitle || (sessionCtx && sessionCtx.scene) || s.pageText;
+      var rawTitle = ps.bookTitle.trim() || s.pageText;
       var btxt = rawTitle.length > 36 ? rawTitle.slice(0, 36) + '…' : rawTitle;
       out += '<div class="book-stage">' +
         '<div class="book-3d' + (ps.closed ? ' closed' : '') + (ps.pushed ? ' pushed' : '') + '" id="book-3d">' +
-          '<div class="book-right"><div class="book-right-text">' + esc(btxt) + '</div></div>' +
+          '<div class="book-right"><div class="book-right-text" id="book-page-text">' + esc(btxt) + '</div></div>' +
           '<div class="book-front">' +
             '<div class="book-page-in"><div class="book-page-label">过去的某一页</div><div class="book-lines"></div></div>' +
             '<div class="book-cover-out"><div class="book-cover-frame"></div>' + ico('moon') + '<div class="book-cover-title">先放一旁</div></div>' +
           '</div>' +
         '</div></div>' +
-        '<div id="book-action">' +
+        (!ps.closed ? '<input class="input" id="book-in" maxlength="36" style="margin-top:6px" placeholder="' + esc(s.placeholder || '给这页换个标题（可选）') + '" value="' + esc(ps.bookTitle) + '" />' : '') +
+        '<div id="book-action" style="margin-top:8px">' +
         (ps.pushed ? '<div class="sub center">桌面空出来了。把视线离开屏幕 3 秒，看看真正的手边。</div>'
-          : (ps.closed ? '<button class="btn ghost" data-act="pushbook">' + esc(s.pushBtn || '推到桌面一旁') + '</button>'
-            : '<button class="btn ghost" data-act="closebook">' + esc(s.btn) + '</button>')) +
+          : (ps.closed ? '<button type="button" class="btn ghost" data-act="pushbook">' + esc(s.pushBtn || '推到桌面一旁') + '</button>'
+            : '<button type="button" class="btn ghost" data-act="closebook">' + esc(s.btn) + '</button>')) +
         '</div>';
     }
     if (s.kind === 'labelFloat') {
@@ -846,12 +830,13 @@
       '<div class="ctx-meter" id="ctx-meter">' + (ctxCount ? '当时的你，已经面对了 ' + ctxCount + ' 项客观限制。' : '') + '</div>';
     }
     if (s.kind === 'friendFlip') {
-      var quote = ps.val.trim() || '当时的你已经尽力了。';
+      var defQ = s.defaultQuote || '我知道这件事对我很重要。我可以先不继续责怪自己。';
+      var quote = ps.val.trim() || defQ;
       out += '<div class="flip-stage"><div class="flip-card' + (ps.flipped ? ' flipped' : '') + '" id="flip-card">' +
         '<div class="flip-face flip-front">' +
-          '<textarea class="input" id="pin" rows="2" maxlength="70" style="margin-top:0" placeholder="' + esc(s.placeholder) + '">' + esc(ps.val) + '</textarea>' +
+          '<textarea class="input" id="pin" rows="2" maxlength="70" style="margin-top:0" placeholder="' + esc(s.placeholder) + '">' + esc(ps.val || defQ) + '</textarea>' +
           '<div class="feel-grid" style="margin-top:8px">' +
-          s.chips.map(function (c) { return '<button class="chip" data-act="chip" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') +
+          s.chips.map(function (c) { return '<button type="button" class="chip" data-act="chip" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') +
           '</div>' +
         '</div>' +
         '<div class="flip-face flip-back">' +
@@ -860,8 +845,13 @@
           '<div class="tip" style="margin-top:10px">在心里慢声念给自己听一遍</div>' +
         '</div>' +
       '</div></div>' +
-      (!ps.flipped ? '<button class="btn ghost" style="margin-top:14px" data-act="do-flip">' + esc(s.btn) + '</button>' : '') +
-      '<button class="btn link" id="unflip-btn" data-act="unflip" style="display:' + (ps.flipped ? 'block' : 'none') + '">翻回去改一句</button>';
+      (!ps.flipped ? '<button type="button" class="btn ghost" style="margin-top:14px" data-act="do-flip">' + esc(s.btn) + '</button>' : '') +
+      '<button type="button" class="btn link" id="unflip-btn" data-act="unflip" style="display:' + (ps.flipped ? 'block' : 'none') + '">翻回去改一句</button>';
+    }
+    if (s.kind === 'stepAsk') {
+      out += '<button type="button" class="card click tint-amber" data-act="next"><div class="name">有，现在有一件小事能做</div><div class="desc">写下 5 分钟内能做的一个具体动作</div></button>' +
+        '<button type="button" class="card click" data-act="step-skip"><div class="name">没有，眼下做不了什么</div><div class="desc">直接选一个接下来的去处</div></button>' +
+        '<button type="button" class="card click" data-act="step-skip"><div class="name">现在还不确定</div><div class="desc">先不急着判断，直接选下一步</div></button>';
     }
     if (s.kind === 'sort') {
       var sortedCount = Object.keys(ps.sortMap).length;
@@ -892,7 +882,7 @@
 
     out += '</div>';
 
-    if (s.kind !== 'exit') {
+    if (s.kind !== 'exit' && s.kind !== 'stepAsk') {
       if (ps.type === 'step' && s.kind === 'input' && parkedDone) {
         out += '<button type="button" class="btn" data-act="exit" data-to="parked">存好了，先到这里</button>';
       } else {
@@ -916,6 +906,7 @@
     var sleep = fin.answered && !fin.harder;
     var showSoundLink = (to === 'rest' || isNight());
     var saveBtn = '<button type="button" class="btn link" data-act="save-history">' + (fin.saved ? '已保存到足迹' : '把这次保存到足迹') + '</button>';
+    var saveNote = '<div class="tip center" style="margin-top:4px">只保存本次方式、使用时段、所选去处和反馈（如有），不会保存你写下的内容。</div>';
     var out = '<div class="orb-wrap"><div class="ambient-orb' + (sleep ? ' rest' : '') + '"></div></div>' +
       '<div class="title center">' + esc(msg) + '</div>' +
       '<div class="sub center">念头还在，也可以先去做你选的事。</div>';
@@ -927,18 +918,18 @@
         '<div class="row-links">' +
           '<button type="button" class="btn link" data-act="skip">跳过</button>' +
           saveBtn +
-        '</div>';
+        '</div>' + saveNote;
     } else if (fin.harder) {
       out += '<div class="card"><div class="name">谢谢你告诉我。</div><div class="desc">先停下来，休息一下，或者找一个信任的人说说话。</div></div>' +
         '<a class="btn" href="#/sound">' + ico('rain', 'ico-sm') + '听一会儿细雨 / 晚风</a>' +
         '<a class="btn ghost" href="#/home">先回首页</a>' +
-        '<div class="row-links">' + saveBtn + '</div>';
+        '<div class="row-links">' + saveBtn + '</div>' + saveNote;
     } else {
       out += '<div class="whisper">' + esc(fin.whisper) + '</div>' +
-        '<div class="tip center">光线暗下来了，你也放下手机吧。</div>' +
+        '<div class="tip center">你可以放下手机了。</div>' +
         (showSoundLink ? '<a class="btn" href="#/sound">' + ico('rain', 'ico-sm') + '听一会儿细雨 / 晚风</a>' : '') +
         '<a class="btn ghost" href="#/home">回首页</a>' +
-        '<div class="row-links">' + saveBtn + '</div>';
+        '<div class="row-links">' + saveBtn + '</div>' + saveNote;
     }
     return out;
   }
@@ -998,7 +989,7 @@
   function vPlan() {
     head(true, false);
     var notes = getNotes();
-    var out = '<div class="title">下次又想起时</div><div class="sub">趁现在还平静，给下次卡住的自己留张纸条。下次点「我想慢慢说一说」时会自动浮现。</div>';
+    var out = '<div class="title">下次又想起时</div><div class="sub">趁现在还平静，给下次卡住的自己留张纸条。需要时来这里打开看看。</div>';
     if (!notes.length) out += '<div class="card"><div class="desc">还没有纸条。写一张，留给下次的自己。</div></div>';
     notes.forEach(function (n) {
       out += '<div class="card"><div class="desc">' + esc(n.scene) + '</div><div class="name">' + esc(n.text) + '</div>' +
@@ -1037,8 +1028,8 @@
       : '<button class="btn" data-act="feedback-tip">提一点建议</button>';
     return '<div class="title">关于「先停一下」</div>' +
       c('它是什么', '一款在反复回想时帮你短暂喘息、重新回到当下的轻量自助工具，参考了相关心理学方法。') +
-      c('本地存储与隐私', '纸条、暂放事项、收藏和足迹保存在当前浏览器的本地存储（localStorage）中，不会上传到服务器；使用无痕模式、清除浏览器数据或更换设备时，记录会被清空。本地存储未做额外加密。') +
-      '<div class="card"><div class="name">使用体验反馈</div><div class="desc">如果哪一步觉得顺手，或者哪里让你觉得别扭，欢迎告诉我。</div>' + fbBtn + '</div>' +
+      c('本地存储与隐私', '记录保存在当前浏览器，不会同步到其他设备。清除这个浏览器的网站数据会删除记录。本地存储未做额外加密。') +
+      '<div class="card"><div class="name">使用体验反馈</div><div class="desc">如果哪一步觉得顺手，或者哪里让你觉得别扭，欢迎告诉我。点击后会打开外部表单页面，由你自行决定是否提交内容。</div>' + fbBtn + '</div>' +
       '<button class="btn link" data-act="clear">清除我的所有本地数据</button>';
   }
 
@@ -1145,6 +1136,11 @@
       if (mmore) mmore.style.display = 'flex';
     }
     else if (act === 'cloud-again') { startCloudLoop(10); }
+    else if (act === 'step-skip') {
+      var stList = CONTENT.practices[ps.type] || [];
+      ps.i = Math.max(0, stList.length - 1);
+      render();
+    }
     else if (act === 'unflip') { ps.flipped = false; render(); }
     else if (act === 'next') {
       if (ps.type === 'step' && ps.val.trim()) ps.stepText = ps.val.trim();
@@ -1193,6 +1189,8 @@
       var bk = document.getElementById('book-3d');
       var ba = document.getElementById('book-action');
       if (bk) {
+        var bin = document.getElementById('book-in');
+        if (bin) bin.style.display = 'none';
         bk.classList.add('closed');
         if (ba) ba.innerHTML = '<div class="sub center" style="animation:fadeIn .5s ease">正在轻轻合上…</div>';
         setTimeout(function () {
@@ -1218,7 +1216,7 @@
       var fnb2 = document.getElementById('p-next-btn');
       if (fc) {
         var q = fc.querySelector('.flip-quote');
-        if (q) q.textContent = '「' + (ps.val.trim() || '当时的你已经尽力了。') + '」';
+        if (q) q.textContent = '「' + (ps.val.trim() || '我知道这件事对我很重要。我可以先不继续责怪自己。') + '」';
         fc.classList.add('flipped');
         el.style.display = 'none';
         var ufb = document.getElementById('unflip-btn');
@@ -1337,6 +1335,13 @@
 
   document.addEventListener('input', function (e) {
     var id = e.target.id;
+    if (id === 'book-in' && ps) {
+      ps.bookTitle = e.target.value;
+      var bt = document.getElementById('book-page-text');
+      var rawB = ps.bookTitle.trim() || '反复想的那件事';
+      if (bt) bt.textContent = rawB.length > 36 ? rawB.slice(0, 36) + '…' : rawB;
+      return;
+    }
     if (id === 'label-in' && ps) {
       ps.thoughtText = e.target.value;
       var lspan = document.getElementById('float-thought-text');
@@ -1360,7 +1365,7 @@
     else if (id === 'gd-scene' && gd) {
       gd.scene = e.target.value;
       var nb = document.getElementById('gd-next-btn');
-      if (nb) nb.textContent = gd.scene.trim() ? '说出来了，继续' : '先跳过，去选感受';
+      if (nb) nb.textContent = gd.scene.trim() ? '继续' : '跳过，去选感受';
     }
     else if (id === 'gd-note' && gd) { gd.note = e.target.value; }
     else if (id === 'sound-slider') {
