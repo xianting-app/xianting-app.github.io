@@ -22,16 +22,9 @@
     rain: '<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v2m4-3v2m4-1v2"/>',
     mail: '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
     tray: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
-    volOn: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
-    volOff: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',
     check: '<polyline points="20 6 9 17 4 12"/>',
     play: '<polygon points="6 4 20 12 6 20 6 4"/>',
-    pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
-    palette: '<circle cx="13.5" cy="6.5" r="1.2" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1.2" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.2" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-5-4.5-8.6-10-8.6z"/>',
-    cards: '<rect x="3" y="5" width="13" height="16" rx="2.5"/><path d="M9 3h10a2.5 2.5 0 0 1 2.5 2.5V18"/>',
-    leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
-    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
-    cup: '<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>'
+    pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>'
   };
   function ico(name, extra) {
     return '<svg class="ico' + (extra ? ' ' + extra : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (SVG[name] || '') + '</svg>';
@@ -41,7 +34,7 @@
   function resolveType(t) {
     if (CONTENT.practiceMeta[t]) return t;
     if (CONTENT.legacyAlias && CONTENT.legacyAlias[t]) return CONTENT.legacyAlias[t];
-    return 'breathe';
+    return 'notice';
   }
   function load(k, def) {
     try { var v = JSON.parse(localStorage.getItem(k)); return v !== null ? v : def; } catch (e) { return def; }
@@ -67,26 +60,24 @@
     if (idx === -1) f.unshift(k); else f.splice(idx, 1);
     save(FKEY, f);
   }
-  function pickMatchingNote() {
-    var notes = getNotes();
-    if (!notes.length) return null;
-    if (isNight()) {
-      for (var i = 0; i < notes.length; i++) {
-        if (notes[i].scene && notes[i].scene.indexOf('睡前') !== -1) return notes[i];
-      }
-    }
-    return notes[0];
-  }
-  function addHistory(type, to) {
-    var item = { id: Date.now(), ts: Date.now(), type: resolveType(type), to: to || 'end', feel: '' };
+  function addHistory(type, to, pre, post, feel) {
+    var item = {
+      id: Date.now(), ts: Date.now(), type: resolveType(type),
+      to: to || 'end', feel: feel || '',
+      pre: typeof pre === 'number' ? pre : null,
+      post: typeof post === 'number' ? post : null
+    };
     var list = getHistory();
     list.unshift(item);
     save(HKEY, list.slice(0, HMAX));
     return item.id;
   }
-  function updateHistoryFeel(id, feel) {
+  function updateHistoryRecord(id, patch) {
     if (!id) return;
-    save(HKEY, getHistory().map(function (it) { if (it.id === id) it.feel = feel; return it; }));
+    save(HKEY, getHistory().map(function (it) {
+      if (it.id === id) return Object.assign({}, it, patch);
+      return it;
+    }));
   }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -125,37 +116,36 @@
     var m = Math.floor(sec / 60), s = sec % 60;
     return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
   }
-  function playSound(kind) {
-    if (sound.active === kind) { stopSound(); render(); return; }
+  function playSound(key) {
+    if (sound.active === key) { stopSound(); render(); return; }
     stopSound();
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!sound.ctx) sound.ctx = new AC();
-      if (sound.ctx.state === 'suspended') sound.ctx.resume();
-      var ctx = sound.ctx;
-      var len = ctx.sampleRate * 3;
-      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      var data = buf.getChannelData(0);
-      var last = 0;
-      for (var i = 0; i < len; i++) {
-        var w = Math.random() * 2 - 1;
-        if (kind === 'hearth') { last = (last + 0.02 * w) / 1.02; data[i] = last * 3.2; }
-        else if (kind === 'wind') { last = (last + 0.06 * w) / 1.06; data[i] = last * 1.9; }
-        else { data[i] = w * 0.28; }
-      }
-      var src = ctx.createBufferSource();
-      src.buffer = buf; src.loop = true;
-      var flt = ctx.createBiquadFilter();
-      flt.type = kind === 'rain' ? 'bandpass' : 'lowpass';
-      flt.frequency.value = kind === 'rain' ? 1100 : kind === 'wind' ? 420 : 180;
-      var gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(kind === 'rain' ? 0.14 : 0.22, ctx.currentTime + 1.0);
-      src.connect(flt); flt.connect(gain); gain.connect(ctx.destination);
-      src.start();
-      sound.src = src; sound.gain = gain; sound.active = kind;
-      scheduleTimer();
-    } catch (e) { sound.active = ''; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { alert('当前浏览器不支持内置背景音'); return; }
+    if (!sound.ctx) sound.ctx = new AC();
+    if (sound.ctx.state === 'suspended') sound.ctx.resume();
+    var ctx = sound.ctx;
+    var len = ctx.sampleRate * 4;
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var out = buf.getChannelData(0);
+    var last = 0;
+    for (var i = 0; i < len; i++) {
+      var w = Math.random() * 2 - 1;
+      if (key === 'rain') { out[i] = (last + 0.14 * w) / 1.14; last = out[i]; out[i] *= 1.6; }
+      else if (key === 'wind') { out[i] = (last + 0.045 * w) / 1.045; last = out[i]; out[i] *= 2.4; }
+      else { out[i] = (last + 0.02 * w) / 1.02; last = out[i]; out[i] *= 3.2; }
+    }
+    var src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    var filter = ctx.createBiquadFilter();
+    filter.type = key === 'rain' ? 'bandpass' : 'lowpass';
+    filter.frequency.value = key === 'rain' ? 1100 : (key === 'wind' ? 460 : 240);
+    var gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 1.2);
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start();
+    sound.src = src; sound.gain = gain; sound.active = key;
+    scheduleTimer();
     render();
   }
   function scheduleTimer() {
@@ -166,9 +156,9 @@
     sound.endAt = Date.now() + sound.timerMin * 60000;
     sound.tid = setTimeout(function () {
       if (sound.gain && sound.ctx) {
-        try { sound.gain.gain.exponentialRampToValueAtTime(0.001, sound.ctx.currentTime + 2.0); } catch (e) {}
-      }
-      setTimeout(function () { stopSound(); if (route().name === 'sound') render(); }, 2100);
+        sound.gain.gain.linearRampToValueAtTime(0.0001, sound.ctx.currentTime + 2.5);
+        setTimeout(function () { stopSound(); render(); }, 2600);
+      } else { stopSound(); render(); }
     }, sound.timerMin * 60000);
     sound.tickId = setInterval(function () {
       var el = document.getElementById('sound-rem');
@@ -176,47 +166,9 @@
     }, 1000);
   }
 
-  // ---- 温馨单机小游戏状态 ----
-  var HUE_PALETTES = [
-    { name: '日落暖橘', colors: ['#F5E4D3', '#EED1B7', '#E5BC98', '#DCA579', '#D28E5C', '#C47744', '#B06233', '#964E26'] },
-    { name: '清晨雾蓝', colors: ['#E5EEF2', '#D1E1E8', '#BBD2DC', '#A3C1CF', '#8AAFC0', '#719BAF', '#5A859B', '#466E83'] },
-    { name: '林间青苔', colors: ['#E7EFE5', '#D4E3D1', '#BFD5BB', '#A8C5A3', '#90B38A', '#799F73', '#63895E', '#4F724B'] }
-  ];
-  var hueG = null;
-  function initHue(pIdx) {
-    var idx = typeof pIdx === 'number' ? pIdx : (hueG ? (hueG.pIdx + 1) % HUE_PALETTES.length : 0);
-    var base = HUE_PALETTES[idx].colors;
-    var mid = [1, 2, 3, 4, 5, 6];
-    for (var i = mid.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var tmp = mid[i]; mid[i] = mid[j]; mid[j] = tmp;
-    }
-    if (mid.every(function (v, k) { return v === k + 1; })) { var t = mid[0]; mid[0] = mid[1]; mid[1] = t; }
-    hueG = { pIdx: idx, order: [0].concat(mid, [7]), sel: -1, solved: false };
-  }
-
-  var MATCH_ITEMS = [
-    { key: 'sun', color: '#C98A42', tint: '#F6EFE0' },
-    { key: 'moon', color: '#5A7890', tint: '#E7EEF2' },
-    { key: 'rain', color: '#5C8596', tint: '#E8F0F3' },
-    { key: 'leaf', color: '#5F8758', tint: '#E8F0E6' },
-    { key: 'star', color: '#C47A52', tint: '#F5EAE4' },
-    { key: 'cup', color: '#9C6B4E', tint: '#F2E9E1' }
-  ];
-  var matchG = null;
-  function initMatch() {
-    var deck = MATCH_ITEMS.concat(MATCH_ITEMS).map(function (it, i) {
-      return { id: i, key: it.key, color: it.color, tint: it.tint, open: false, matched: false };
-    });
-    for (var i = deck.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
-    }
-    matchG = { deck: deck, openIdx: [], lock: false, done: false };
-  }
-
   // ---- 内存状态 ----
-  var ps = null, fin = null, pe = null, gd = null, sessionCtx = null, catSay = '', parkInput = '', parkedDone = false, ctxOpen = false;
+  var ps = null, fin = null, pe = null, gd = null, lastPreScore = null;
+  var catSay = '', parkInput = '', parkedDone = false;
   var breathTid = null, cloudTid = null, holdTimer = null;
   var homeWhisper = CONTENT.whispers[Math.floor(Math.random() * CONTENT.whispers.length)];
 
@@ -249,45 +201,6 @@
         if (more2) more2.style.display = 'flex';
       }
     }, 1000);
-  }
-  function initMistCanvas() {
-    var cv = document.getElementById('mist-canvas');
-    if (!cv) return;
-    var rect = cv.getBoundingClientRect();
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    cv.width = Math.max(1, Math.floor(rect.width * dpr));
-    cv.height = Math.max(1, Math.floor(rect.height * dpr));
-    var ctx = cv.getContext('2d');
-    ctx.scale(dpr, dpr);
-    ctx.fillStyle = isNight() ? 'rgba(48, 42, 38, .96)' : 'rgba(232, 224, 212, .96)';
-    ctx.fillRect(0, 0, rect.width, rect.height);
-    ctx.fillStyle = isNight() ? 'rgba(210, 198, 184, .55)' : 'rgba(130, 115, 100, .65)';
-    ctx.font = '500 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('用手指轻轻滑动，擦开雾气', rect.width / 2, rect.height / 2 + 5);
-    var drawing = false, strokes = 0;
-    function wipe(ev) {
-      if (!drawing) return;
-      var r = cv.getBoundingClientRect();
-      var cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
-      var cy = (ev.touches ? ev.touches[0].clientY : ev.clientY) - r.top;
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.beginPath();
-      ctx.arc(cx, cy, 26, 0, Math.PI * 2);
-      ctx.fill();
-      strokes++;
-      if (strokes > 26 && !cv.classList.contains('cleared')) {
-        cv.classList.add('cleared');
-        if (ps) ps.mistCleared = true;
-        var mb = document.getElementById('mist-more');
-        if (mb) mb.style.display = 'flex';
-        var ms = document.getElementById('mist-skip');
-        if (ms) ms.style.display = 'none';
-      }
-    }
-    cv.addEventListener('pointerdown', function (e) { drawing = true; wipe(e); });
-    cv.addEventListener('pointermove', wipe);
-    window.addEventListener('pointerup', function () { drawing = false; }, { passive: true });
   }
   function bindHoldWarm() {
     var btn = document.getElementById('hold-btn');
@@ -362,9 +275,10 @@
       });
     }
   }
-  function bindRipplePond() {
+  function bindRipplePond(target) {
     var pond = document.getElementById('ripple-pond');
     if (!pond) return;
+    var need = target || 2;
     var lastTap = 0;
     function triggerRipple(clientX, clientY) {
       var now = Date.now();
@@ -385,9 +299,9 @@
       if (ps) {
         ps.ripples = (ps.ripples || 0) + 1;
         if (hint) {
-          hint.textContent = ps.ripples >= 3
-            ? '已听见 ' + ps.ripples + ' 种声音，可以继续，也可以再听一会儿'
-            : '已听见 ' + ps.ripples + ' / 3 种声音 · 静听下一个声音再点';
+          hint.textContent = ps.ripples >= need
+            ? '已听见 ' + ps.ripples + ' 种声音，可以留意下面的身体接触了'
+            : '已听见 ' + ps.ripples + ' / ' + need + ' 种声音 · 静听下一个声音再点';
         }
       }
     }
@@ -410,7 +324,7 @@
         orb.textContent = '轻轻吸气';
         sub.textContent = cycle <= target
           ? '第 ' + cycle + ' / ' + target + ' 次呼吸 · 吸气 4 秒'
-          : '第 ' + cycle + ' 次呼吸（已完成 ' + target + ' 次，可随时继续）';
+          : '第 ' + cycle + ' 次呼吸（已完成 ' + target + ' 次，可随时停下）';
         breathTid = setTimeout(function () { runPhase('hold'); }, 4000);
       } else if (phase === 'hold') {
         orb.textContent = '停一下';
@@ -436,11 +350,11 @@
   }
 
   function head(canBack, showTheme) {
-    var left = canBack ? '<button class="bar-back" data-act="back">' + ico('back') + '返回</button>' : '<span></span>';
+    var left = canBack ? '<button type="button" class="bar-back" data-act="back">' + ico('back') + '返回</button>' : '<span></span>';
     var audioPill = sound.active
-      ? '<button class="audio-pill" data-act="stop-sound" aria-label="暂停背景音">' + ico('pause', 'ico-sm') + esc(soundName(sound.active)) + '</button>'
+      ? '<button type="button" class="audio-pill" data-act="stop-sound" aria-label="暂停背景音">' + ico('pause', 'ico-sm') + esc(soundName(sound.active)) + '</button>'
       : '';
-    var themeBtn = showTheme ? '<button class="theme-btn" data-act="theme" aria-label="切换日夜">' + ico(isNight() ? 'sun' : 'moon', 'ico-sm') + '</button>' : '';
+    var themeBtn = showTheme ? '<button type="button" class="theme-btn" data-act="theme" aria-label="切换日夜">' + ico(isNight() ? 'sun' : 'moon', 'ico-sm') + '</button>' : '';
     var right = (audioPill || themeBtn) ? ('<div class="bar-right">' + audioPill + themeBtn + '</div>') : '';
     bar.innerHTML = (canBack || audioPill || showTheme) ? (left + right) : '';
   }
@@ -463,6 +377,14 @@
     }).join('') + '</div>';
   }
 
+  function scaleRowHtml(act, curVal) {
+    var nums = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    return '<div class="scale-row">' + nums.map(function (n) {
+      return '<button type="button" class="scale-btn' + (curVal === n ? ' on' : '') + '" data-act="' + act + '" data-v="' + n + '" aria-pressed="' + (curVal === n ? 'true' : 'false') + '">' + n + '</button>';
+    }).join('') + '</div>' +
+    '<div class="scale-ends"><span>0 完全不难</span><span>10 非常难</span></div>';
+  }
+
   function exCard(type, showFav, showState) {
     var k = resolveType(type), m = CONTENT.practiceMeta[k];
     if (!m) return '';
@@ -475,14 +397,6 @@
       '<div class="card-head"><span class="name">' + esc(m.name) + '</span>' +
       '<div class="card-right"><span class="tag">' + esc(m.dur) + '</span></div></div>' +
       '<div class="desc">' + esc(m.desc) + '</div></a>' + favHtml + '</div>';
-  }
-
-  function noteBannerHtml(note) {
-    if (!note) return '';
-    return '<div class="note-banner">' +
-      '<span class="note-banner-icon">' + ico('mail', 'ico-sm') + '</span>' +
-      '<div><div class="note-banner-label">你留给自己的纸条 · ' + esc(note.scene) + '</div>' +
-      '<div class="note-banner-text">' + esc(note.text) + '</div></div></div>';
   }
 
   // ---- 各视图 ----
@@ -522,39 +436,34 @@
 
   function vExplore() {
     head(false, true);
-    var list = CONTENT.exploreOrder || ['breathe', 'book', 'friend', 'label', 'step', 'sense'];
-    return '<div class="title">按此刻的状态挑一个</div>' +
-      '<div class="sub">找到最贴近你现在状态的那一张，点心形可以标记常用。</div>' +
-      list.map(function (t) { return exCard(t, true, true); }).join('');
+    var out = '<div class="title">按此刻的状态挑一个</div>' +
+      '<div class="sub">围绕「认出反刍 → 减少卷入 → 回到生活」组织，优先推荐前两种核心方式。</div>';
+    CONTENT.exploreGroups.forEach(function (g) {
+      out += '<div class="sec-title">' + esc(g.title) + '</div>' +
+        '<div class="sec-sub">' + esc(g.sub) + '</div>' +
+        g.items.map(function (t) { return exCard(t, true, true); }).join('');
+    });
+    return out;
   }
 
   function vTools() {
     head(false, true);
     var ncount = getNotes().length;
     var pcount = getPark().length;
-    return '<div class="title">小角落</div><div class="sub">平时状态还平静时，也可以来这里准备一下。</div>' +
-      '<a class="card click tint-blue tool-featured" style="text-decoration:none;color:inherit" href="#/sound">' +
-        '<div class="tool-badge badge-blue">' + ico('rain', 'ico-lg') + '</div>' +
+    return '<div class="title">小角落</div><div class="sub">平时还平静时，可以提前准备应对方案，或听一会儿安静的背景音。</div>' +
+      '<a class="card click tint-amber tool-featured" style="text-decoration:none;color:inherit" href="#/plan">' +
+        '<div class="tool-badge badge-amber">' + ico('mail', 'ico-lg') + '</div>' +
         '<div class="tool-featured-body">' +
-          '<div class="card-head"><span class="name">安静背景音</span><span class="tag">' + (sound.active ? '播放中' : '伴睡 / 放空') + '</span></div>' +
-          '<div class="desc">细雨、晚风与暖炉，支持定时渐弱关闭</div>' +
+          '<div class="card-head"><span class="name">下次又想起时</span><span class="tag">' + (ncount ? '已留 ' + ncount + ' 张' : '预警与替代计划') + '</span></div>' +
+          '<div class="desc">提前认出容易反刍的触发信号，配上一个具体替代做法</div>' +
         '</div></a>' +
       '<div class="grid2">' +
-        '<a class="card click tint-amber" style="text-decoration:none;color:inherit" href="#/plan">' +
-          '<div><div class="tool-badge badge-amber">' + ico('mail') + '</div><div class="name">下次又想起时</div></div>' +
-          '<div class="desc">' + (ncount ? '已留 ' + ncount + ' 张纸条，想看时来这里翻开' : '给下次的自己留张纸条') + '</div></a>' +
         '<a class="card click tint-sage" style="text-decoration:none;color:inherit" href="#/park">' +
           '<div><div class="tool-badge badge-sage">' + ico('tray') + '</div><div class="name">暂放一步</div></div>' +
           '<div class="desc">' + (pcount ? '暂放了 ' + pcount + ' 个下一步' : '先放着，需要时自己回来看') + '</div></a>' +
-      '</div>' +
-      '<div class="sec-title">安静玩一会儿</div><div class="sec-sub">慢慢玩，轻轻占住注意力</div>' +
-      '<div class="grid2">' +
-        '<a class="card click tint-rose" style="text-decoration:none;color:inherit" href="#/game-hue">' +
-          '<div><div class="tool-badge badge-rose">' + ico('palette') + '</div><div class="name">温柔色阶</div></div>' +
-          '<div class="desc">把打乱的暖色块慢慢排顺</div></a>' +
-        '<a class="card click tint-amber" style="text-decoration:none;color:inherit" href="#/game-match">' +
-          '<div><div class="tool-badge badge-amber">' + ico('cards') + '</div><div class="name">暖窗翻牌</div></div>' +
-          '<div class="desc">翻开六对安静的小图案</div></a>' +
+        '<a class="card click tint-blue" style="text-decoration:none;color:inherit" href="#/sound">' +
+          '<div><div class="tool-badge badge-blue">' + ico('rain') + '</div><div class="name">安静背景音</div></div>' +
+          '<div class="desc">' + (sound.active ? '正在播放 · 点此调整定时' : '细雨、晚风与暖炉，支持定时关闭') + '</div></a>' +
       '</div>';
   }
 
@@ -580,48 +489,8 @@
         '<div class="timer-row"><span id="sound-rem">' + remText + '</span><span>最长 60 分钟</span></div>' +
         '<div style="margin-top:6px">' +
         presets.map(function (m) {
-          return '<button class="chip' + (sound.timerMin === m ? ' on' : '') + '" data-act="stimer" data-v="' + m + '">' + (m ? m + ' 分钟' : '不定时') + '</button>';
+          return '<button type="button" class="chip' + (sound.timerMin === m ? ' on' : '') + '" data-act="stimer" data-v="' + m + '">' + (m ? m + ' 分钟' : '不定时') + '</button>';
         }).join('') + '</div></div>';
-  }
-
-  function vGameHue() {
-    head(true, true);
-    if (!hueG) initHue(0);
-    var pal = HUE_PALETTES[hueG.pIdx];
-    return '<div class="title">温柔色阶</div>' +
-      '<div class="sub">两端带小圆点的色块是固定的，点两个色块交换，排成顺滑的渐变。</div>' +
-      '<div style="margin-top:8px">' +
-      HUE_PALETTES.map(function (p, idx) {
-        return '<button class="chip' + (hueG.pIdx === idx ? ' on' : '') + '" data-act="hue-pal" data-v="' + idx + '">' + esc(p.name) + '</button>';
-      }).join('') + '</div>' +
-      '<div class="hue-grid">' +
-      hueG.order.map(function (cIdx, pos) {
-        var fixed = pos === 0 || pos === 7;
-        var sel = hueG.sel === pos;
-        return '<div class="hue-tile' + (fixed ? ' fixed' : '') + (sel ? ' sel' : '') + '" style="background:' + pal.colors[cIdx] + '"' +
-          (fixed ? '' : ' data-act="hue-tap" data-v="' + pos + '"') + '>' +
-          (fixed ? '<span class="hue-pin"></span>' : '') + '</div>';
-      }).join('') + '</div>' +
-      (hueG.solved ? '<div class="game-banner">排顺了，看着很舒服。</div>' : '<div class="tip center">慢慢调就行。</div>') +
-      '<button class="btn ghost" data-act="hue-reset">' + (hueG.solved ? '换一组颜色' : '重新打乱') + '</button>';
-  }
-
-  function vGameMatch() {
-    head(true, true);
-    if (!matchG) initMatch();
-    var leftPairs = matchG.deck.filter(function (c) { return !c.matched; }).length / 2;
-    return '<div class="title">暖窗翻牌</div>' +
-      '<div class="sub">翻开两张相同的图案配成一对，慢慢翻。</div>' +
-      '<div class="match-grid">' +
-      matchG.deck.map(function (c, idx) {
-        var cls = 'mcard' + (c.open ? ' open' : '') + (c.matched ? ' matched' : '');
-        return '<div class="' + cls + '" data-act="match-tap" data-v="' + idx + '">' +
-          '<div class="mface mface-back">' + ico('moon', 'ico-sm') + '</div>' +
-          '<div class="mface mface-front" style="background:' + c.tint + ';color:' + c.color + '">' + ico(c.key, 'ico-lg') + '</div>' +
-          '</div>';
-      }).join('') + '</div>' +
-      (matchG.done ? '<div class="game-banner">全部配齐了，歇一会儿吧。</div>' : '<div class="tip center">还剩 ' + leftPairs + ' 对小图案</div>') +
-      '<button class="btn ghost" data-act="match-reset">' + (matchG.done ? '再玩一局' : '重新洗牌') + '</button>';
   }
 
   function vPark() {
@@ -631,11 +500,11 @@
     if (!list.length) out += '<div class="card"><div class="desc">篮子是空的。最多放 3 条具体的下一步，例如「明天下午确认会议分工」。</div></div>';
     list.forEach(function (it) {
       out += '<div class="card"><div class="card-head"><span class="name">' + esc(it.text) + '</span>' +
-        '<button class="btn link h-del" data-act="pdel" data-id="' + it.id + '" style="width:auto;margin:0">移出</button></div></div>';
+        '<button type="button" class="btn link h-del" data-act="pdel" data-id="' + it.id + '" style="width:auto;margin:0">移出</button></div></div>';
     });
     if (list.length < PMAX) {
       out += '<input class="input" id="park-in" maxlength="40" placeholder="写一个简短的下一步" value="' + esc(parkInput) + '" />' +
-        '<button class="btn" data-act="padd">先放进篮子</button>';
+        '<button type="button" class="btn" data-act="padd">先放进篮子</button>';
     } else {
       out += '<div class="tip">篮子已满 3 条，移出一条后再放新的。</div>';
     }
@@ -645,11 +514,11 @@
 
   function vGuided() {
     head(true, false);
-    if (!gd) gd = { step: 0, scene: '', feelings: [], note: '' };
+    if (!gd) gd = { step: 0, scene: '', feelings: [] };
     var g = CONTENT.guided;
     var out = '<div class="p-meta"><div><div class="dots">' + [0, 1, 2].map(function (k) {
       return '<span class="dot' + (k <= gd.step ? ' on' : '') + '"></span>';
-    }).join('') + '</div><div class="p-name">先缓一缓 · ' + (gd.step + 1) + '/3</div></div></div>';
+    }).join('') + '</div><div class="p-name">慢慢说一说 · ' + (gd.step + 1) + '/3</div></div></div>';
 
     if (gd.step === 0) {
       out += '<div class="title">想留个词或一句话吗？</div>' +
@@ -690,25 +559,38 @@
   function vPractice(rawType) {
     head(true, false);
     var type = resolveType(rawType);
-    var steps = CONTENT.practices[type] || CONTENT.practices.breathe;
-    var meta = CONTENT.practiceMeta[type] || CONTENT.practiceMeta.breathe;
+    var steps = CONTENT.practices[type] || CONTENT.practices.notice;
+    var meta = CONTENT.practiceMeta[type] || CONTENT.practiceMeta.notice;
     if (!ps || ps.type !== type) {
       ps = {
-        type: type, i: 0, floated: false, floatCount: 0, closed: false, pushed: false,
+        type: type, i: 0, preScore: null,
+        floated: false, closed: false, pushed: false,
         pickedTag: '', thoughtText: '',
-        huntDone: [], ctxCustom: '', ripples: 0, mistCleared: false, mistIdx: 0,
+        huntDone: [], ctxCustom: '', ripples: 0,
         warmDone: false, warmCount: 0,
-        bookTitle: '',
-        flipped: false, sortMap: {}, bmin: 1, val: '', stepText: ''
+        bookTitle: '', bmin: 1, val: '', stepText: ''
       };
     }
     var s = steps[ps.i];
     if (isNight() && s.night) s = Object.assign({}, s, s.night);
 
+    // 可跳过的前测页（0-10 分）
+    if (s.kind === 'preCheck') {
+      return '<div class="p-meta"><div><div class="p-name">' + esc(meta.name) + ' · 开始前</div></div></div>' +
+        '<div class="title">此刻，你有多难停止反复想这件事？</div>' +
+        '<div class="sub">点一个数字即可直接开始，用来在结束时对比前后变化；也可以直接跳过。</div>' +
+        '<div class="guide-stage">' +
+          '<div class="card">' + scaleRowHtml('pre-pick', ps.preScore) + '</div>' +
+        '</div>' +
+        '<button type="button" class="btn ghost" data-act="pre-skip">跳过，直接开始</button>';
+    }
+
+    var realSteps = steps.filter(function (st) { return st.kind !== 'preCheck'; });
+    var realIdx = Math.max(0, ps.i - (steps[0].kind === 'preCheck' ? 1 : 0));
     var out = '<div class="p-meta">' +
-      '<div><div class="dots">' + steps.map(function (_, k) {
-        return '<span class="dot' + (k <= ps.i ? ' on' : '') + '"></span>';
-      }).join('') + '</div><div class="p-name">' + esc(meta.name) + ' · ' + (ps.i + 1) + '/' + steps.length + '</div></div>' +
+      '<div><div class="dots">' + realSteps.map(function (_, k) {
+        return '<span class="dot' + (k <= realIdx ? ' on' : '') + '"></span>';
+      }).join('') + '</div><div class="p-name">' + esc(s.stage || meta.name) + ' · ' + (realIdx + 1) + '/' + realSteps.length + '</div></div>' +
       '</div>' +
       '<div class="title">' + esc(s.title) + '</div>';
 
@@ -754,27 +636,18 @@
         '<div class="tip center" id="hold-tip">' + (wc > 0 ? '已完成 ' + wc + ' 次 · 想再停一会儿，可以继续按住' : '按住圆圈 4 秒，或轻点下方按钮') + '</div>' +
         '<button type="button" class="btn link" id="warm-auto-btn">用点击代替长按（自动亮起 4 秒）</button></div>';
     }
-    if (s.kind === 'ripple') {
+    if (s.kind === 'senseQuick') {
       var rc = ps.ripples || 0;
-      out += '<button type="button" class="ripple-pond" id="ripple-pond">' +
-        '<div class="ripple-hint" id="ripple-hint">' + (rc >= 3 ? '已点亮 ' + rc + ' 圈声音涟漪，可以继续了' : '听见一种声音，就在水面轻点一下（' + rc + '/3）') + '</div>' +
-        '</button>';
-    }
-    if (s.kind === 'mist') {
-      var list = (isNight() && s.nightReveals) ? s.nightReveals : (s.reveals || [s.reveal || '']);
-      var revText = list[(ps.mistIdx || 0) % list.length];
-      out += '<div class="mist-wrap">' +
-        '<div class="mist-reveal">' + esc(revText) + '</div>' +
-        '<canvas class="mist-canvas' + (ps.mistCleared ? ' cleared' : '') + '" id="mist-canvas"></canvas>' +
-        '</div>' +
-        '<button type="button" class="btn link" id="mist-skip" data-act="mist-reveal" style="display:' + (ps.mistCleared ? 'none' : 'block') + '">直接显示提示</button>' +
-        '<button type="button" class="btn ghost" id="mist-more" data-act="mist-more" style="margin-top:12px;display:' + (ps.mistCleared ? 'flex' : 'none') + '">再擦一扇窗（换一条提示）</button>';
-    }
-    if (s.kind === 'bookTitle') {
-      out += '<textarea class="input" id="pin" rows="2" maxlength="40" placeholder="' + esc(s.placeholder) + '">' + esc(ps.bookTitle) + '</textarea>' +
-        '<div class="feel-grid">' +
-        s.chips.map(function (c) { return '<button class="chip" data-act="book-chip" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') +
-        '</div>';
+      var cList = isNight() && s.nightContacts ? s.nightContacts : s.contacts;
+      out += '<button type="button" class="ripple-pond" id="ripple-pond" style="height:146px">' +
+        '<div class="ripple-hint" id="ripple-hint">' + (rc >= 2 ? '已听见 ' + rc + ' 种声音，可以留意下面的身体接触了' : '听见周围一种声音，就在水面轻点一下（' + rc + '/2）') + '</div>' +
+        '</button>' +
+        '<div class="sec-title" style="margin-top:16px">再留意 1 处身体接触</div>' +
+        cList.map(function (ct, idx) {
+          var done = ps.huntDone.indexOf(idx) !== -1;
+          return '<button type="button" class="hunt-item' + (done ? ' done' : '') + '" data-act="hunt" data-v="' + idx + '" aria-pressed="' + (done ? 'true' : 'false') + '">' +
+            '<span class="hunt-check">' + ico('check', 'ico-sm') + '</span><span>' + esc(ct.label) + '</span></button>';
+        }).join('');
     }
     if (s.kind === 'book') {
       var rawTitle = ps.bookTitle.trim() || s.pageText;
@@ -803,11 +676,11 @@
         (!ps.floated ? '<input class="input" id="label-in" maxlength="40" style="margin-top:6px" placeholder="写下此刻盘旋的一句话（可选）" value="' + esc(ps.thoughtText || '') + '" />' : '') +
         '<div class="feel-grid" style="justify-content:center">' +
         s.tags.map(function (t) {
-          return '<button class="chip' + (ps.pickedTag === t ? ' on' : '') + '" data-act="picktag" data-v="' + esc(t) + '">' + esc(t) + '</button>';
+          return '<button type="button" class="chip' + (ps.pickedTag === t ? ' on' : '') + '" data-act="picktag" data-v="' + esc(t) + '">' + esc(t) + '</button>';
         }).join('') + '</div>' +
         '<div id="float-action" style="margin-top:10px">' +
         (ps.floated
-          ? '<div class="sub center">念头还在也没关系，你可以直接继续。</div>'
+          ? '<div class="sub center">念头还在也没关系，你可以不继续回应它。</div>'
           : '<button type="button" class="btn ghost" data-act="float">' + esc(ps.pickedTag ? s.btn : '先点一个标签，再让它飘远') + '</button>') +
         '</div>';
     }
@@ -817,66 +690,42 @@
         '<div class="cloud-sec" id="cloud-sec">' + (s.seconds || 10) + 's</div>' +
         '<div class="cloud-sub" id="cloud-sub">静静看着云飘过就好</div>' +
         '</div>' +
-        '<button class="btn ghost" id="cloud-more" data-act="cloud-again" style="margin-top:12px;display:none">再静看 10 秒</button>';
+        '<button type="button" class="btn ghost" id="cloud-more" data-act="cloud-again" style="margin-top:12px;display:none">再静看 10 秒</button>';
     }
     if (s.kind === 'context') {
-      var ctxCount = ps.huntDone.length + (ps.ctxCustom && ps.ctxCustom.trim() ? 1 : 0);
       out += s.factors.map(function (f, idx) {
         var done = ps.huntDone.indexOf(idx) !== -1;
         return '<button type="button" class="hunt-item' + (done ? ' done' : '') + '" data-act="hunt" data-v="' + idx + '" aria-pressed="' + (done ? 'true' : 'false') + '">' +
           '<span class="hunt-check">' + ico('check', 'ico-sm') + '</span><span>' + esc(f) + '</span></button>';
       }).join('') +
-      '<input class="input" id="ctx-custom" maxlength="60" placeholder="或者自己写一条当时的限制（可选）" value="' + esc(ps.ctxCustom || '') + '" />' +
-      '<div class="ctx-meter" id="ctx-meter">' + (ctxCount ? '当时的你，已经面对了 ' + ctxCount + ' 项客观限制。' : '') + '</div>';
+      '<input class="input" id="ctx-custom" maxlength="60" placeholder="或者补充一句你此刻愿意承认的事实（可选）" value="' + esc(ps.ctxCustom || '') + '" />';
     }
-    if (s.kind === 'friendFlip') {
-      var defQ = s.defaultQuote || '我知道这件事对我很重要。我可以先不继续责怪自己。';
-      var quote = ps.val.trim() || defQ;
-      out += '<div class="flip-stage"><div class="flip-card' + (ps.flipped ? ' flipped' : '') + '" id="flip-card">' +
-        '<div class="flip-face flip-front">' +
-          '<textarea class="input" id="pin" rows="2" maxlength="70" style="margin-top:0" placeholder="' + esc(s.placeholder) + '">' + esc(ps.val || defQ) + '</textarea>' +
-          '<div class="feel-grid" style="margin-top:8px">' +
-          s.chips.map(function (c) { return '<button type="button" class="chip" data-act="chip" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') +
-          '</div>' +
-        '</div>' +
-        '<div class="flip-face flip-back">' +
-          '<div class="flip-tag">送给此刻的自己</div>' +
-          '<div class="flip-quote">「' + esc(quote) + '」</div>' +
-          '<div class="tip" style="margin-top:10px">在心里慢声念给自己听一遍</div>' +
-        '</div>' +
-      '</div></div>' +
-      (!ps.flipped ? '<button type="button" class="btn ghost" style="margin-top:14px" data-act="do-flip">' + esc(s.btn) + '</button>' : '') +
-      '<button type="button" class="btn link" id="unflip-btn" data-act="unflip" style="display:' + (ps.flipped ? 'block' : 'none') + '">翻回去改一句</button>';
+    if (s.kind === 'selfKind') {
+      out += s.choices.map(function (c) {
+        var on = ps.val === c;
+        return '<button type="button" class="hunt-item' + (on ? ' done' : '') + '" data-act="chip" data-v="' + esc(c) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<span class="hunt-check">' + ico('check', 'ico-sm') + '</span><span>' + esc(c) + '</span></button>';
+      }).join('') +
+      '<textarea class="input" id="pin" rows="2" maxlength="80" placeholder="' + esc(s.placeholder) + '">' + esc(ps.val) + '</textarea>';
     }
     if (s.kind === 'stepAsk') {
-      out += '<button type="button" class="card click tint-amber" data-act="next"><div class="name">有，现在有一件小事能做</div><div class="desc">写下 5 分钟内能做的一个具体动作</div></button>' +
-        '<button type="button" class="card click" data-act="step-skip"><div class="name">没有，眼下做不了什么</div><div class="desc">直接选一个接下来的去处</div></button>' +
-        '<button type="button" class="card click" data-act="step-skip"><div class="name">现在还不确定</div><div class="desc">先不急着判断，直接选下一步</div></button>';
-    }
-    if (s.kind === 'sort') {
-      var sortedCount = Object.keys(ps.sortMap).length;
-      out += s.items.map(function (item, idx) {
-        var choice = ps.sortMap[idx] || '';
-        return '<div class="sort-row"><div class="sort-text">' + esc(item) + '</div>' +
-          '<div class="sort-btns">' +
-            '<button class="sort-btn' + (choice === 'past' ? ' on-past' : '') + '" data-act="sort-pick" data-v="' + idx + ':past">交给过去</button>' +
-            '<button class="sort-btn' + (choice === 'now' ? ' on-now' : '') + '" data-act="sort-pick" data-v="' + idx + ':now">现在能微调</button>' +
-          '</div></div>';
-      }).join('') +
-      '<div class="ctx-meter">' + (sortedCount ? '已归类 ' + sortedCount + ' / ' + s.items.length + ' 项 · 把力气留给「现在能微调」的部分' : '') + '</div>';
+      out += '<button type="button" class="card click tint-amber" data-act="next"><div class="name">有，现在有一件具体的小事能做</div><div class="desc">写下 5 分钟内能做的一个具体动作</div></button>' +
+        '<button type="button" class="card click" data-act="step-skip"><div class="name">现在没有需要解决的事情</div><div class="desc">停止分析，直接回到眼前的生活</div></button>' +
+        '<button type="button" class="card click" data-act="step-skip"><div class="name">现在还不确定</div><div class="desc">先不急着判断，直接选接下来的去处</div></button>';
     }
     if (s.kind === 'input') {
       out += '<textarea class="input" id="pin" rows="3" maxlength="80" placeholder="' + esc(s.placeholder) + '">' + esc(ps.val) + '</textarea><div>' +
-        s.chips.map(function (c) { return '<button class="chip" data-act="chip" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') +
+        s.chips.map(function (c) { return '<button type="button" class="chip" data-act="chip" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') +
         '</div>' +
-        (ps.type === 'step' ? '<button class="park-btn" id="park-step-btn" data-act="park-step" style="display:' + (ps.val.trim() ? 'inline-flex' : 'none') + '">' + ico('tray', 'ico-sm') + (parkedDone ? '已存入「暂放一步」' : '顺手存进「暂放一步」') + '</button>' : '');
+        (ps.type === 'step' ? '<button type="button" class="park-btn" id="park-step-btn" data-act="park-step" style="display:' + (ps.val.trim() ? 'inline-flex' : 'none') + '">' + ico('tray', 'ico-sm') + (parkedDone ? '已存入「暂放一步」' : '顺手存进「暂放一步」') + '</button>' : '');
     }
     if (s.kind === 'exit') {
       if (ps.type === 'step' && ps.stepText) {
         out += '<div class="context-banner" style="margin-bottom:14px">你定好的一小步：<strong>「' + esc(ps.stepText) + '」</strong></div>';
       }
       out += s.options.map(function (o) {
-        return '<button type="button" class="card click" data-act="exit" data-to="' + o.to + '"><div class="name">' + esc(isNight() && o.night ? o.night : o.label) + '</div></button>';
+        var lbl = (isNight() && o.night) ? o.night : ((!isNight() && o.day) ? o.day : o.label);
+        return '<button type="button" class="card click" data-act="exit" data-to="' + o.to + '"><div class="name">' + esc(lbl) + '</div></button>';
       }).join('');
     }
 
@@ -890,7 +739,7 @@
       }
     }
     out += '<div class="row-links">' +
-      (ps.i > 0 ? '<button type="button" class="btn link" data-act="prev">上一步</button>' : '') +
+      (realIdx > 0 ? '<button type="button" class="btn link" data-act="prev">上一步</button>' : '') +
       '<button type="button" class="btn link" data-act="end">先到这里</button>' +
       '</div>';
     return out;
@@ -900,18 +749,29 @@
     head(false, false);
     if (!fin) {
       var w = CONTENT.whispers[Math.floor(Math.random() * CONTENT.whispers.length)];
-      fin = { answered: false, harder: false, feel: '', saved: false, hid: null, ptype: ptype, to: to, whisper: w };
+      fin = {
+        answered: false, harder: false, feel: '',
+        pre: lastPreScore, post: null,
+        saved: false, hid: null, ptype: ptype, to: to, whisper: w
+      };
+      lastPreScore = null;
     }
     var msg = (isNight() && CONTENT.finishNight[to]) || CONTENT.finishText[to] || CONTENT.finishText.end;
     var sleep = fin.answered && !fin.harder;
-    var showSoundLink = (to === 'rest' || isNight());
+    var showSoundLink = (to === 'rest' || to === 'sleep' || isNight());
     var saveBtn = '<button type="button" class="btn link" data-act="save-history">' + (fin.saved ? '已保存到足迹' : '把这次保存到足迹') + '</button>';
     var saveNote = '<div class="tip center" style="margin-top:4px">只保存本次方式、使用时段、所选去处和反馈（如有），不会保存你写下的内容。</div>';
+    var deltaHtml = (typeof fin.pre === 'number' && typeof fin.post === 'number')
+      ? '<div class="tip center" style="margin-top:8px">反复想的难度：' + fin.pre + ' → ' + fin.post + '</div>' : '';
+
     var out = '<div class="orb-wrap"><div class="ambient-orb' + (sleep ? ' rest' : '') + '"></div></div>' +
       '<div class="title center">' + esc(msg) + '</div>' +
       '<div class="sub center">念头还在，也可以先去做你选的事。</div>';
     if (!fin.answered) {
-      out += '<div class="card"><div class="name">现在更容易回到你想做的事了吗？</div><div>' +
+      out += '<div class="card">' +
+        '<div class="name">现在，有多难停止反复想这件事？（可选）</div>' +
+        scaleRowHtml('post-pick', fin.post) +
+        '<div class="name" style="margin-top:16px">现在更容易回到你想做的事了吗？</div><div>' +
         '<button type="button" class="chip" data-act="ans" data-v="easier">更容易</button>' +
         '<button type="button" class="chip" data-act="ans" data-v="same">差不多</button>' +
         '<button type="button" class="chip" data-act="ans" data-v="harder">更难</button></div></div>' +
@@ -920,12 +780,13 @@
           saveBtn +
         '</div>' + saveNote;
     } else if (fin.harder) {
-      out += '<div class="card"><div class="name">谢谢你告诉我。</div><div class="desc">先停下来，休息一下，或者找一个信任的人说说话。</div></div>' +
+      out += '<div class="card"><div class="name">谢谢你告诉我。</div><div class="desc">先停下来，休息一下，或者找一个信任的人说说话。</div>' + deltaHtml + '</div>' +
         '<a class="btn" href="#/sound">' + ico('rain', 'ico-sm') + '听一会儿细雨 / 晚风</a>' +
         '<a class="btn ghost" href="#/home">先回首页</a>' +
         '<div class="row-links">' + saveBtn + '</div>' + saveNote;
     } else {
-      out += '<div class="whisper">' + esc(fin.whisper) + '</div>' +
+      out += deltaHtml +
+        '<div class="whisper">' + esc(fin.whisper) + '</div>' +
         '<div class="tip center">你可以放下手机了。</div>' +
         (showSoundLink ? '<a class="btn" href="#/sound">' + ico('rain', 'ico-sm') + '听一会儿细雨 / 晚风</a>' : '') +
         '<a class="btn ghost" href="#/home">回首页</a>' +
@@ -940,7 +801,7 @@
     var out = '<div class="title">我的足迹</div><div class="sub">只记录你主动保存下来的使用足迹。</div>';
     if (!list.length) {
       out += '<div class="card"><div class="desc">还没有保存的足迹。在结束页点「把这次保存到足迹」，记录才会留在这里。</div></div>' +
-        '<a class="btn" href="#/quick">先缓 30 秒</a>' +
+        '<a class="btn" href="#/practice/notice">带我缓一下</a>' +
         '<a class="btn link" href="#/about">关于与隐私</a>';
       return out;
     }
@@ -953,14 +814,15 @@
       var one = list[0];
       var oneEx = CONTENT.exitLabel[one.to] || '先到这里';
       var oneFeel = one.feel && CONTENT.feelLabel[one.feel] ? '，反馈是「' + CONTENT.feelLabel[one.feel] + '」' : '';
-      summaryText = periodOf(one.ts) + '使用过 1 次，你选择了「' + oneEx + '」' + oneFeel + '。';
+      var oneScore = (typeof one.pre === 'number' && typeof one.post === 'number') ? '（难度 ' + one.pre + ' → ' + one.post + '）' : '';
+      summaryText = periodOf(one.ts) + '使用过 1 次，你选择了「' + oneEx + '」' + oneFeel + oneScore + '。';
     } else {
       var pCounts = {}, easierNames = [];
       list.forEach(function (it) {
         var pd = periodOf(it.ts);
         pCounts[pd] = (pCounts[pd] || 0) + 1;
         var k = resolveType(it.type);
-        var nm = (CONTENT.practiceMeta[k] || CONTENT.practiceMeta.breathe).name;
+        var nm = (CONTENT.practiceMeta[k] || CONTENT.practiceMeta.notice).name;
         if (it.feel === 'easier' && easierNames.indexOf(nm) === -1) easierNames.push(nm);
       });
       var pList = Object.keys(pCounts).map(function (p) { return p + ' ' + pCounts[p] + ' 次'; }).join('、');
@@ -974,13 +836,14 @@
 
     list.forEach(function (it) {
       var k = resolveType(it.type);
-      var m = CONTENT.practiceMeta[k] || CONTENT.practiceMeta.breathe;
+      var m = CONTENT.practiceMeta[k] || CONTENT.practiceMeta.notice;
       var ex = CONTENT.exitLabel[it.to] || '先到这里';
       var fl = it.feel && CONTENT.feelLabel[it.feel] ? '<span class="tag">' + esc(CONTENT.feelLabel[it.feel]) + '</span>' : '';
+      var sc = (typeof it.pre === 'number' && typeof it.post === 'number') ? ' · 难度 ' + it.pre + ' → ' + it.post : '';
       out += '<div class="card h-item">' +
         '<div class="card-head"><span class="name"><i class="sdot" style="background:' + m.dot + '"></i>' + esc(m.name) + '</span>' + fl + '</div>' +
-        '<div class="desc">' + esc(fmtTime(it.ts)) + ' · ' + esc(ex) + '</div>' +
-        '<button class="btn link h-del" data-act="hdel" data-id="' + it.id + '">删除</button></div>';
+        '<div class="desc">' + esc(fmtTime(it.ts)) + ' · ' + esc(ex) + esc(sc) + '</div>' +
+        '<button type="button" class="btn link h-del" data-act="hdel" data-id="' + it.id + '">删除</button></div>';
     });
     out += '<a class="btn link" href="#/about">关于与隐私</a>';
     return out;
@@ -989,15 +852,15 @@
   function vPlan() {
     head(true, false);
     var notes = getNotes();
-    var out = '<div class="title">下次又想起时</div><div class="sub">趁现在还平静，给下次卡住的自己留张纸条。需要时来这里打开看看。</div>';
+    var out = '<div class="title">下次又想起时</div><div class="sub">趁现在还平静，识别容易反复想的触发信号，提前配一个具体替代做法。需要时来这里打开看看。</div>';
     if (!notes.length) out += '<div class="card"><div class="desc">还没有纸条。写一张，留给下次的自己。</div></div>';
     notes.forEach(function (n) {
       out += '<div class="card"><div class="desc">' + esc(n.scene) + '</div><div class="name">' + esc(n.text) + '</div>' +
-        '<button class="btn link h-del" data-act="del" data-id="' + n.id + '">删除</button></div>';
+        '<button type="button" class="btn link h-del" data-act="del" data-id="' + n.id + '">删除</button></div>';
     });
     out += notes.length >= MAX ? '<div class="tip">纸条已满 5 张，删掉一张后可以再写。</div>'
       : '<a class="btn" href="#/plan-edit">写一张新纸条</a>';
-    out += '<div class="tip">纸条存在这个浏览器里。</div>';
+    out += '<div class="tip">纸条存在当前浏览器里，不会发提醒。</div>';
     return out;
   }
 
@@ -1006,18 +869,18 @@
     if (!pe) pe = { scene: '', action: '', self: '', text: '' };
     function chips(list, cur, act) {
       return list.map(function (v) {
-        return '<button class="chip' + (cur === v ? ' on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '">' + esc(v) + '</button>';
+        return '<button type="button" class="chip' + (cur === v ? ' on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '">' + esc(v) + '</button>';
       }).join('');
     }
-    return '<div class="title">写一张纸条</div><div class="tip">写场景和做法。</div>' +
-      '<div class="sub" style="margin-top:18px">1. 什么时候容易这样？</div><div>' + chips(CONTENT.scenes, pe.scene, 'pscene') + '</div>' +
-      '<input class="input" id="pe-scene" maxlength="20" placeholder="或者自己写一个场景" value="' + esc(pe.scene) + '" />' +
-      '<div class="sub" style="margin-top:18px">2. 到时候，你愿意试试什么？</div><div>' + chips(CONTENT.actions, pe.action, 'pact') + '</div>' +
+    return '<div class="title">写一张纸条</div><div class="tip">把常见触发信号和替代做法配在一起。</div>' +
+      '<div class="sub" style="margin-top:18px">1. 什么时候容易开始反复想？</div><div>' + chips(CONTENT.scenes, pe.scene, 'pscene') + '</div>' +
+      '<input class="input" id="pe-scene" maxlength="20" placeholder="或者自己写一个触发信号" value="' + esc(pe.scene) + '" />' +
+      '<div class="sub" style="margin-top:18px">2. 到时候，你愿意试试什么替代做法？</div><div>' + chips(CONTENT.actions, pe.action, 'pact') + '</div>' +
       '<input class="input" id="pe-action" maxlength="30" placeholder="或者自己写一个做法" value="' + esc(pe.action) + '" />' +
       '<div class="sub" style="margin-top:18px">3. 想对自己说一句吗？（可选）</div><div>' + chips(CONTENT.selfSentences, pe.self, 'pself') + '</div>' +
       '<div class="sub" style="margin-top:18px">纸条内容（可以再改）</div>' +
       '<textarea class="input" id="pe-text" rows="3" maxlength="100" placeholder="选好上面的内容后，这里会自动生成">' + esc(pe.text) + '</textarea>' +
-      '<button class="btn" data-act="save">保存纸条</button>';
+      '<button type="button" class="btn" data-act="save">保存纸条</button>';
   }
 
   function vAbout() {
@@ -1025,12 +888,12 @@
     function c(n, d) { return '<div class="card"><div class="name">' + n + '</div><div class="desc">' + d + '</div></div>'; }
     var fbBtn = CONTENT.feedbackUrl
       ? '<a class="btn" href="' + esc(CONTENT.feedbackUrl) + '" target="_blank" rel="noopener">提一点建议</a>'
-      : '<button class="btn" data-act="feedback-tip">提一点建议</button>';
+      : '<button type="button" class="btn" data-act="feedback-tip">提一点建议</button>';
     return '<div class="title">关于「先停一下」</div>' +
-      c('它是什么', '一款在反复回想时帮你短暂喘息、重新回到当下的轻量自助工具，参考了相关心理学方法。') +
+      c('它是什么', '一款在反复回想时帮你短暂喘息、重新回到当下的轻量自助工具，参考了反刍聚焦认知行为（RFCBT）、正念去中心化与元认知注意转移等方法。') +
       c('本地存储与隐私', '记录保存在当前浏览器，不会同步到其他设备。清除这个浏览器的网站数据会删除记录。本地存储未做额外加密。') +
       '<div class="card"><div class="name">使用体验反馈</div><div class="desc">如果哪一步觉得顺手，或者哪里让你觉得别扭，欢迎告诉我。点击后会打开外部表单页面，由你自行决定是否提交内容。</div>' + fbBtn + '</div>' +
-      '<button class="btn link" data-act="clear">清除我的所有本地数据</button>';
+      '<button type="button" class="btn link" data-act="clear">清除我的所有本地数据</button>';
   }
 
   var lastKey = '';
@@ -1039,11 +902,10 @@
     var name = r.name === 'choose' ? 'explore' : r.name;
     var key = name + '/' + (r.arg || '') + '/' + (r.arg2 || '');
     if (key !== lastKey) {
-      if (name !== 'practice') { ps = null; parkedDone = false; ctxOpen = false; }
+      if (name !== 'practice') { ps = null; parkedDone = false; }
       if (name !== 'finish') fin = null;
       if (name !== 'plan-edit') pe = null;
       if (name !== 'guided') gd = null;
-      if (name !== 'guided' && name !== 'practice' && name !== 'finish') sessionCtx = null;
       if (name !== 'home') catSay = '';
       lastKey = key;
       window.scrollTo(0, 0);
@@ -1051,7 +913,6 @@
     renderTabs(name);
     var views = {
       home: vHome, quick: vQuick, explore: vExplore, tools: vTools, sound: vSound, park: vPark,
-      'game-hue': vGameHue, 'game-match': vGameMatch,
       guided: vGuided,
       practice: function () { return vPractice(r.arg); },
       finish: function () { return vFinish(r.arg, r.arg2); },
@@ -1063,12 +924,11 @@
       ps = { bmin: 1 };
       startBreathLoop();
     } else if (name === 'practice' && ps) {
-      var st = (CONTENT.practices[ps.type] || CONTENT.practices.breathe)[ps.i];
+      var st = (CONTENT.practices[ps.type] || CONTENT.practices.notice)[ps.i];
       if (st && isNight() && st.night) st = Object.assign({}, st, st.night);
       if (st && st.kind === 'breathe') startBreathLoop();
       if (st && st.kind === 'holdWarm') bindHoldWarm();
-      if (st && st.kind === 'ripple') bindRipplePond();
-      if (st && st.kind === 'mist' && !ps.mistCleared) setTimeout(initMistCanvas, 40);
+      if (st && st.kind === 'senseQuick') bindRipplePond(2);
       if (st && st.kind === 'cloudPause') startCloudLoop(st.seconds || 10);
     }
   }
@@ -1086,11 +946,9 @@
     if (!el) return;
     var act = el.dataset.act, v = el.dataset.v;
     if (act === 'fav') { e.stopPropagation(); toggleFav(v); render(); return; }
-    if (act === 'go-practice') { location.hash = '#/practice/' + resolveType(v); return; }
     if (act === 'back') { if (history.length > 1) history.back(); else location.hash = '#/home'; }
     else if (act === 'theme') { toggleNight(); }
     else if (act === 'stop-sound') { stopSound(); render(); }
-    else if (act === 'ctx-toggle') { ctxOpen = !ctxOpen; render(); }
     else if (act === 'feedback-tip') { alert('公开前只需在 content.js 的 feedbackUrl 里填入你的腾讯问卷或飞书表单链接，这里就会直接跳转。'); }
     else if (act === 'pet') {
       var lines = CONTENT.home.catLines;
@@ -1103,14 +961,11 @@
       if (fi === -1) gd.feelings.push(v); else gd.feelings.splice(fi, 1);
       render();
     }
-    else if (act === 'gd-next') {
-      gd.step = Math.min(2, gd.step + 1); window.scrollTo(0, 0); render();
-    }
+    else if (act === 'gd-next') { gd.step = Math.min(2, gd.step + 1); window.scrollTo(0, 0); render(); }
     else if (act === 'gd-prev') { gd.step = Math.max(0, gd.step - 1); window.scrollTo(0, 0); render(); }
-    else if (act === 'gd-branch') {
-      sessionCtx = { scene: gd.scene.trim(), feelings: gd.feelings.slice(), note: gd.note.trim() };
-      location.hash = '#/practice/' + v;
-    }
+    else if (act === 'gd-branch') { location.hash = '#/practice/' + v; }
+    else if (act === 'pre-pick') { ps.preScore = Number(v); ps.i++; render(); }
+    else if (act === 'pre-skip') { ps.preScore = null; ps.i++; render(); }
     else if (act === 'park-step') {
       if (ps && ps.val.trim() && !parkedDone) {
         var pl = getPark();
@@ -1124,40 +979,27 @@
         }
       }
     }
-    else if (act === 'quick-done') { location.replace('#/finish/' + (isNight() ? 'rest' : 'back') + '/quick'); }
-    else if (act === 'mist-more') { ps.mistIdx = (ps.mistIdx || 0) + 1; ps.mistCleared = false; render(); }
-    else if (act === 'mist-reveal') {
-      if (ps) ps.mistCleared = true;
-      var mcv = document.getElementById('mist-canvas');
-      if (mcv) mcv.classList.add('cleared');
-      var mskip = document.getElementById('mist-skip');
-      if (mskip) mskip.style.display = 'none';
-      var mmore = document.getElementById('mist-more');
-      if (mmore) mmore.style.display = 'flex';
-    }
+    else if (act === 'quick-done') { lastPreScore = null; location.replace('#/finish/' + (isNight() ? 'rest' : 'back') + '/quick'); }
     else if (act === 'cloud-again') { startCloudLoop(10); }
     else if (act === 'step-skip') {
       var stList = CONTENT.practices[ps.type] || [];
       ps.i = Math.max(0, stList.length - 1);
       render();
     }
-    else if (act === 'unflip') { ps.flipped = false; render(); }
     else if (act === 'next') {
       if (ps.type === 'step' && ps.val.trim()) ps.stepText = ps.val.trim();
       ps.i++; ps.floated = false; ps.closed = false; ps.pushed = false; ps.pickedTag = '';
-      ps.huntDone = []; ps.ctxCustom = ''; ps.ripples = 0; ps.mistCleared = false;
-      ps.warmDone = false; ps.warmCount = 0; ps.flipped = false; ps.val = ''; parkedDone = false;
+      ps.huntDone = []; ps.ctxCustom = ''; ps.ripples = 0;
+      ps.warmDone = false; ps.warmCount = 0; ps.val = ''; parkedDone = false;
       render();
     }
     else if (act === 'prev') {
       ps.i--; ps.floated = false; ps.closed = false; ps.pushed = false; ps.pickedTag = '';
-      ps.huntDone = []; ps.ctxCustom = ''; ps.ripples = 0; ps.mistCleared = false;
-      ps.warmDone = false; ps.warmCount = 0; ps.flipped = false; ps.val = ''; parkedDone = false;
+      ps.huntDone = []; ps.ctxCustom = ''; ps.ripples = 0;
+      ps.warmDone = false; ps.warmCount = 0; ps.val = ''; parkedDone = false;
       render();
     }
-    else if (act === 'book-chip') { ps.bookTitle = v; render(); }
     else if (act === 'bmin') { ps.bmin = Number(v); render(); }
-    else if (act === 'float-more') { ps.floated = false; ps.pickedTag = ''; ps.thoughtText = ''; render(); }
     else if (act === 'float') {
       if (ps.floated) return;
       if (!ps.pickedTag) {
@@ -1166,10 +1008,8 @@
         return;
       }
       ps.floated = true;
-      ps.floatCount = (ps.floatCount || 0) + 1;
       var ft = document.getElementById('float-thought');
       var fa = document.getElementById('float-action');
-      var fnb = document.getElementById('p-next-btn');
       var lin = document.getElementById('label-in');
       if (lin) lin.style.display = 'none';
       if (ft) {
@@ -1177,9 +1017,7 @@
         ft.classList.add('gone');
         if (fa) fa.innerHTML = '<div class="sub center" style="animation:fadeIn .6s ease">让它慢慢飘远…</div>';
         setTimeout(function () {
-          if (fa) {
-            fa.innerHTML = '<div class="sub center" style="animation:fadeIn .5s ease">念头还在也没关系，你可以直接继续。</div>';
-          }
+          if (fa) fa.innerHTML = '<div class="sub center" style="animation:fadeIn .5s ease">念头还在也没关系，你可以不继续回应它。</div>';
         }, 1600);
       } else { render(); }
     }
@@ -1194,7 +1032,7 @@
         bk.classList.add('closed');
         if (ba) ba.innerHTML = '<div class="sub center" style="animation:fadeIn .5s ease">正在轻轻合上…</div>';
         setTimeout(function () {
-          if (ba) ba.innerHTML = '<button class="btn ghost" data-act="pushbook" style="animation:fadeIn .4s ease">推到桌面一旁</button>';
+          if (ba) ba.innerHTML = '<button type="button" class="btn ghost" data-act="pushbook" style="animation:fadeIn .4s ease">推到桌面一旁</button>';
         }, 1250);
       } else { render(); }
     }
@@ -1203,31 +1041,10 @@
       ps.pushed = true;
       var bk2 = document.getElementById('book-3d');
       var ba2 = document.getElementById('book-action');
-      var nb2 = document.getElementById('p-next-btn');
       if (bk2) {
         bk2.classList.add('pushed');
         if (ba2) ba2.innerHTML = '<div class="sub center" style="animation:fadeIn .5s ease">桌面空出来了。把视线离开屏幕 3 秒，看看真正的手边。</div>';
-        setTimeout(function () { if (nb2) nb2.style.display = 'flex'; }, 900);
       } else { render(); }
-    }
-    else if (act === 'do-flip') {
-      ps.flipped = true;
-      var fc = document.getElementById('flip-card');
-      var fnb2 = document.getElementById('p-next-btn');
-      if (fc) {
-        var q = fc.querySelector('.flip-quote');
-        if (q) q.textContent = '「' + (ps.val.trim() || '我知道这件事对我很重要。我可以先不继续责怪自己。') + '」';
-        fc.classList.add('flipped');
-        el.style.display = 'none';
-        var ufb = document.getElementById('unflip-btn');
-        if (ufb) ufb.style.display = 'block';
-        setTimeout(function () { if (fnb2) fnb2.style.display = 'flex'; }, 1400);
-      } else { render(); }
-    }
-    else if (act === 'sort-pick') {
-      var sp = v.split(':');
-      ps.sortMap[sp[0]] = sp[1];
-      render();
     }
     else if (act === 'picktag') { ps.pickedTag = v; render(); }
     else if (act === 'hunt') {
@@ -1236,17 +1053,27 @@
       render();
     }
     else if (act === 'chip') { ps.val = v; parkedDone = false; render(); }
-    else if (act === 'exit') { location.replace('#/finish/' + el.dataset.to + '/' + (ps ? ps.type : 'breathe')); }
-    else if (act === 'end') { location.replace('#/finish/end/' + (ps ? ps.type : 'breathe')); }
+    else if (act === 'exit') {
+      lastPreScore = ps ? ps.preScore : null;
+      location.replace('#/finish/' + el.dataset.to + '/' + (ps ? ps.type : 'notice'));
+    }
+    else if (act === 'end') {
+      lastPreScore = ps ? ps.preScore : null;
+      location.replace('#/finish/end/' + (ps ? ps.type : 'notice'));
+    }
+    else if (act === 'post-pick') {
+      fin.post = Number(v);
+      if (fin.saved && fin.hid) updateHistoryRecord(fin.hid, { post: fin.post });
+      render();
+    }
     else if (act === 'ans') {
       fin.answered = true; fin.feel = v; fin.harder = v === 'harder';
-      if (fin.saved && fin.hid) updateHistoryFeel(fin.hid, v);
+      if (fin.saved && fin.hid) updateHistoryRecord(fin.hid, { feel: v, post: fin.post });
       render();
     }
     else if (act === 'save-history') {
       if (!fin || fin.saved) return;
-      fin.hid = addHistory(fin.ptype, fin.to);
-      if (fin.feel) updateHistoryFeel(fin.hid, fin.feel);
+      fin.hid = addHistory(fin.ptype, fin.to, fin.pre, fin.post, fin.feel);
       fin.saved = true;
       render();
     }
@@ -1257,47 +1084,6 @@
     }
     else if (act === 'sound') { playSound(v); }
     else if (act === 'stimer') { sound.timerMin = Number(v); scheduleTimer(); render(); }
-    else if (act === 'hue-pal') { initHue(Number(v)); render(); }
-    else if (act === 'hue-reset') { initHue(hueG && hueG.solved ? (hueG.pIdx + 1) % HUE_PALETTES.length : (hueG ? hueG.pIdx : 0)); render(); }
-    else if (act === 'hue-tap') {
-      if (!hueG || hueG.solved) return;
-      var pos = Number(v);
-      if (hueG.sel === -1) { hueG.sel = pos; render(); }
-      else if (hueG.sel === pos) { hueG.sel = -1; render(); }
-      else {
-        var tmp = hueG.order[hueG.sel];
-        hueG.order[hueG.sel] = hueG.order[pos];
-        hueG.order[pos] = tmp;
-        hueG.sel = -1;
-        hueG.solved = hueG.order.every(function (val, idx) { return val === idx; });
-        render();
-      }
-    }
-    else if (act === 'match-reset') { initMatch(); render(); }
-    else if (act === 'match-tap') {
-      if (!matchG || matchG.lock || matchG.done) return;
-      var mi = Number(v), card = matchG.deck[mi];
-      if (!card || card.open || card.matched) return;
-      card.open = true;
-      matchG.openIdx.push(mi);
-      render();
-      if (matchG.openIdx.length === 2) {
-        var a = matchG.deck[matchG.openIdx[0]], b = matchG.deck[matchG.openIdx[1]];
-        if (a.key === b.key) {
-          a.matched = true; b.matched = true;
-          matchG.openIdx = [];
-          matchG.done = matchG.deck.every(function (c) { return c.matched; });
-          setTimeout(render, 260);
-        } else {
-          matchG.lock = true;
-          setTimeout(function () {
-            a.open = false; b.open = false;
-            matchG.openIdx = []; matchG.lock = false;
-            if (route().name === 'game-match') render();
-          }, 720);
-        }
-      }
-    }
     else if (act === 'padd') {
       if (!parkInput.trim()) return;
       var list = getPark();
@@ -1319,7 +1105,7 @@
     else if (act === 'pact') { pe.action = v; rebuildText(); render(); }
     else if (act === 'pself') { pe.self = pe.self === v ? '' : v; rebuildText(); render(); }
     else if (act === 'save') {
-      if (!pe.scene || !pe.text.trim()) { alert('先选一个场景和做法'); return; }
+      if (!pe.scene || !pe.text.trim()) { alert('先选一个触发信号和做法'); return; }
       var notes = getNotes();
       if (notes.length >= MAX) { alert('纸条已满 5 张'); return; }
       notes.unshift({ id: Date.now(), scene: pe.scene, text: pe.text.trim() });
@@ -1349,15 +1135,8 @@
       if (lspan) lspan.textContent = raw ? (raw.length > 26 ? raw.slice(0, 26) + '…' : raw) : '脑海里正在转的那个念头';
       return;
     }
-    if (id === 'ctx-custom' && ps) {
-      ps.ctxCustom = e.target.value;
-      var cm = document.getElementById('ctx-meter');
-      var cnt = ps.huntDone.length + (ps.ctxCustom.trim() ? 1 : 0);
-      if (cm) cm.textContent = cnt ? '当时的你，已经面对了 ' + cnt + ' 项客观限制。' : '';
-      return;
-    }
+    if (id === 'ctx-custom' && ps) { ps.ctxCustom = e.target.value; return; }
     if (id === 'pin' && ps) {
-      if (ps.type === 'book' && ps.i === 0) { ps.bookTitle = e.target.value; return; }
       ps.val = e.target.value; parkedDone = false;
       var pb = document.getElementById('park-step-btn');
       if (pb) { pb.style.display = ps.val.trim() ? 'inline-flex' : 'none'; pb.innerHTML = ico('tray', 'ico-sm') + '顺手存进「暂放一步」'; }
@@ -1367,7 +1146,6 @@
       var nb = document.getElementById('gd-next-btn');
       if (nb) nb.textContent = gd.scene.trim() ? '继续' : '跳过，去选感受';
     }
-    else if (id === 'gd-note' && gd) { gd.note = e.target.value; }
     else if (id === 'sound-slider') {
       sound.timerMin = Number(e.target.value);
       scheduleTimer();
