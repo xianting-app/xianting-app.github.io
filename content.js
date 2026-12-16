@@ -30,28 +30,28 @@ var CONTENT = {
         key: 'label',
         tint: 'tint-blue',
         title: '总想继续分析、假设或停不下来',
-        desc: '认出这个念头，减少继续卷入（核心方式）',
+        desc: '给念头贴个标签，留出十秒空白',
         target: 'label'
       },
       {
         key: 'step',
         tint: 'tint-amber',
         title: '想知道现在还能不能补救或处理',
-        desc: '从抽象自责转成具体问题，看看有没有一小步能做（核心方式）',
+        desc: '看看眼下有没有一件具体的小事能做',
         target: 'step'
       },
       {
         key: 'friend',
         tint: 'tint-rose',
         title: '我一直在苛责自己',
-        desc: '承认当时的现实限制，减少过度自我攻击',
+        desc: '看看当时的现实限制，对自己温和一点',
         target: 'friend'
       },
       {
         key: 'sense',
         tint: 'tint-blue',
         title: '脑子很乱，很难集中注意力',
-        desc: '听两种声音、留意一处身体接触，把注意力带回周围',
+        desc: '听两种声音，留意一处身体接触',
         target: 'sense'
       },
       {
@@ -72,17 +72,17 @@ var CONTENT = {
   },
   practiceMeta: {
     quick:   { name: '跟着呼吸 30 秒', state: '先停 30 秒，调整呼吸', desc: '3 次轻柔呼吸，想停时随时可以停', dur: '30 秒', tint: 'tint-sage', dot: '#8FA98B' },
-    notice:  { name: '带我缓一下', state: '认出反刍 → 减少卷入 → 回到生活', desc: '零输入短引导，三步把注意力带回眼前', dur: '约 1 分钟', tint: 'tint-blue', dot: '#7E9AA6' },
-    label:   { name: '贴个标签再放远', state: '总想继续分析、停不下来', desc: '认出念头、减少回应，留出十秒空白', dur: '约 1 分钟', tint: 'tint-blue', dot: '#7E9AA6', core: true },
-    step:    { name: '理出一小步', state: '想补救，或一直在问「为什么」', desc: '从抽象评价转到具体行动，没有事做就停止分析', dur: '约 1 分钟', tint: 'tint-amber', dot: '#C5A059', core: true },
-    friend:  { name: '如果是好朋友', state: '反复责怪自己', desc: '先承认当时的现实限制，减少过度自我攻击', dur: '约 1~2 分钟', tint: 'tint-rose', dot: '#C48A7E' },
-    sense:   { name: '感官回到此刻', state: '注意力散乱、陷在脑海里', desc: '听两种声音、留意一处身体接触，回到周围环境', dur: '约 1 分钟', tint: 'tint-blue', dot: '#7E9AA6' },
-    book:    { name: '把想法合进书里', state: '过去的画面不断回放', desc: '把这一页合上放在一旁，手空出来继续生活', dur: '约 1 分钟', tint: 'tint-amber', dot: '#C5A059' },
+    notice:  { name: '带我缓一下', state: '不想写字，直接缓一下', desc: '零输入短引导，把注意力带回眼前', dur: '约 1 分钟', tint: 'tint-blue', dot: '#7E9AA6' },
+    label:   { name: '贴个标签再放远', state: '总想继续分析、停不下来', desc: '给念头贴个标签，留出十秒空白', dur: '约 1 分钟', tint: 'tint-blue', dot: '#7E9AA6', core: true },
+    step:    { name: '理出一小步', state: '想补救，或一直在问「为什么」', desc: '看看眼下有没有一件小事能做', dur: '约 1 分钟', tint: 'tint-amber', dot: '#C5A059', core: true },
+    friend:  { name: '如果是好朋友', state: '反复责怪自己', desc: '承认当时的限制，少责怪自己一点', dur: '约 1~2 分钟', tint: 'tint-rose', dot: '#C48A7E' },
+    sense:   { name: '感官回到此刻', state: '注意力散乱、陷在脑海里', desc: '听两种声音，留意一处身体接触', dur: '约 1 分钟', tint: 'tint-blue', dot: '#7E9AA6' },
+    book:    { name: '把想法合进书里', state: '过去的画面不断回放', desc: '把这一页合上放在一旁', dur: '约 1 分钟', tint: 'tint-amber', dot: '#C5A059' },
     breathe: { name: '轻柔慢呼吸', state: '身体紧绷、心跳快、坐立不安', desc: '松开身体紧绷、慢呼吸与长按光圈', dur: '约 1~2 分钟', tint: 'tint-sage', dot: '#8FA98B' }
   },
   exploreGroups: [
-    { key: 'core', title: '核心方式（优先试用）', sub: '针对反刍维持过程：减少卷入，或从抽象分析转向具体行动', items: ['label', 'step'] },
-    { key: 'aux', title: '辅助方式', sub: '减少自我攻击、调整注意力或先稳住身体状态', items: ['friend', 'sense', 'book', 'breathe'] }
+    { key: 'core', title: '推荐先试', sub: '', items: ['label', 'step'] },
+    { key: 'aux', title: '更多方式', sub: '', items: ['friend', 'sense', 'book', 'breathe'] }
   ],
   legacyAlias: {
     general: 'breathe', warm: 'breathe', water: 'sense', hunt: 'sense',
@@ -93,17 +93,17 @@ var CONTENT = {
       { kind: 'preCheck' },
       {
         kind: 'noticeCard',
-        stage: '第 1 步 · 认出反刍',
+        stage: '认出念头',
         title: '在心里轻轻说一句',
         quote: '我注意到，我又在反复想这件事了。现在先不用回答它。',
-        text: '认出自己正在重复思考，就够了。念头还在也没关系。',
+        text: '认出自己在反复想，就够了。念头还在也没关系。',
         tags: ['反复问为什么', '一直在怪自己', '回放过去画面', '反复假设'],
         nextLabel: '念头还在，也可以继续'
       },
       {
         kind: 'relax',
         noCount: true,
-        stage: '第 2 步 · 减少卷入',
+        stage: '回到周围',
         title: '把注意力轻轻带回周围',
         text: '选一样，留意几秒就好。也可以直接继续。',
         parts: [
@@ -111,7 +111,7 @@ var CONTENT = {
           { label: '感受双脚与地面或身体与椅背的接触', hint: '留意那一点重量和支撑感' }
         ],
         night: {
-          stage: '第 2 步 · 减少卷入',
+          stage: '回到此刻',
           title: '把注意力轻轻带回此刻',
           text: '选一样，留意几秒就好。也可以直接继续。',
           parts: [
@@ -122,15 +122,15 @@ var CONTENT = {
         },
         nextLabel: '选一个下一步'
       },
-      { kind: 'exit', stage: '第 3 步 · 重新投入生活', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
+      { kind: 'exit', stage: '下一步', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
     ],
     label: [
       { kind: 'preCheck' },
       {
         kind: 'labelFloat',
-        stage: '去中心化观察',
+        stage: '贴个标签',
         title: '这个念头又出现了',
-        text: '你可以认出它，但不需要继续跟着它走。贴个标签，让它存在片刻。',
+        text: '认出它就好，不用继续跟着走。',
         tags: ['一段回忆', '一个猜测', '苛刻的自我评价', '对未来的担心', '反复的假设'],
         btn: '让它飘远一点',
         nextLabel: '念头还在，也可以继续'
@@ -139,23 +139,23 @@ var CONTENT = {
         kind: 'cloudPause',
         stage: '留出空白',
         title: '留 10 秒空白，看云慢慢飘过',
-        text: '不需要强迫念头消失，只是不继续回应它。',
+        text: '不必急着回应它，静静看 10 秒就好。',
         seconds: 10,
         nextLabel: '选一个下一步'
       },
-      { kind: 'exit', stage: '重新投入生活', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
+      { kind: 'exit', stage: '下一步', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
     ],
     step: [
       { kind: 'preCheck' },
       {
         kind: 'stepAsk',
-        stage: '具体化思考',
-        title: '把抽象自责换成具体问题',
-        text: '先离开「我为什么总做不好」，只看眼下：现在有一件真实、具体、能处理的小事吗？'
+        stage: '理出一小步',
+        title: '现在有一件具体的小事能做吗？',
+        text: '只看眼下能不能动一小步，做不了或不确定可以直接停下。'
       },
       {
         kind: 'input',
-        stage: '具体一小步',
+        stage: '写一小步',
         title: '写下 5 分钟内能做的一件具体小事',
         text: '只写一个具体的动作，写完可以直接存进「暂放一步」。',
         placeholder: '例如：明天上午发一句补充说明',
@@ -164,7 +164,7 @@ var CONTENT = {
       },
       {
         kind: 'exit',
-        stage: '重新投入生活',
+        stage: '下一步',
         title: '你想怎么安排这一步？',
         options: [
           { label: '现在就去做这一步', to: 'do' },
@@ -177,9 +177,9 @@ var CONTENT = {
       { kind: 'preCheck' },
       {
         kind: 'context',
-        stage: '承认现实限制',
-        title: '先承认当时的现实条件',
-        text: '不需要勉强自己觉得当时做得很好，先如实看看哪些条件客观存在：',
+        stage: '当时的条件',
+        title: '先看看当时有哪些现实限制',
+        text: '先如实看看哪些条件客观存在：',
         factors: [
           '当时我不知道所有的信息',
           '我确实有些地方没有处理好',
@@ -190,9 +190,9 @@ var CONTENT = {
       },
       {
         kind: 'selfKind',
-        stage: '减少自我攻击',
+        stage: '对自己温和一点',
         title: '选一句你此刻说得出口的话',
-        text: '重点是停下继续攻击自己，可以直接选下面一句，也可以跳过。',
+        text: '可以直接选下面一句，也可以跳过。',
         choices: [
           '我知道这件事对我很重要，我可以先不继续责怪自己。',
           '有没做好的地方，但我不需要用这件事否定全部的自己。',
@@ -201,15 +201,15 @@ var CONTENT = {
         placeholder: '或者自己改写一句（可选）',
         nextLabel: '选一个下一步'
       },
-      { kind: 'exit', stage: '重新投入生活', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
+      { kind: 'exit', stage: '下一步', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
     ],
     sense: [
       { kind: 'preCheck' },
       {
         kind: 'senseQuick',
-        stage: '注意力转向周围',
-        title: '把注意力主动转回周围环境',
-        text: '先静听周围的 2 种声音，再留意 1 处身体接触感，然后就可以自然结束。',
+        stage: '感官回到此刻',
+        title: '听两种声音，留意一处身体接触',
+        text: '把注意力带回周围，做完就可以结束。',
         contacts: [
           { label: '感受双脚踩在地面，或身体靠在椅背上的重量' },
           { label: '摸一下手边最近的表面，留意它是凉还是暖' }
@@ -220,22 +220,22 @@ var CONTENT = {
         ],
         nextLabel: '选一个下一步'
       },
-      { kind: 'exit', stage: '重新投入生活', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
+      { kind: 'exit', stage: '下一步', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
     ],
     book: [
       { kind: 'preCheck' },
       {
         kind: 'book',
-        stage: '拉开心理距离',
+        stage: '把想法合进书里',
         title: '把这一页合上，轻轻放在一旁',
-        text: '合上它不是为了假装没发生，而是让手空出来，可以继续眼前的生活。',
+        text: '合上它，把桌面和双手空出来。',
         pageText: '反复想的那件事',
         placeholder: '给这页换个标题（可选）',
         btn: '轻轻合上它',
         pushBtn: '推到桌面一旁',
         nextLabel: '选一个下一步'
       },
-      { kind: 'exit', stage: '重新投入生活', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
+      { kind: 'exit', stage: '下一步', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
     ],
     breathe: [
       { kind: 'preCheck' },
@@ -254,10 +254,10 @@ var CONTENT = {
       {
         kind: 'holdWarm',
         title: '长按光圈，停留几秒',
-        text: '可以把一只手放在胸口，另一只手按住下方光圈 4 秒，想多停一会儿可以再按一次。',
+        text: '按住下方光圈 4 秒，想多停一会儿可以再按一次。',
         nextLabel: '选一个下一步'
       },
-      { kind: 'exit', stage: '重新投入生活', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
+      { kind: 'exit', stage: '下一步', title: '此刻，我想把注意力放回哪里？', options: EXIT_COMMON }
     ]
   },
   sounds: [

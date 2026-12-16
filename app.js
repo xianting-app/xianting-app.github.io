@@ -436,11 +436,10 @@
 
   function vExplore() {
     head(false, true);
-    var out = '<div class="title">按此刻的状态挑一个</div>' +
-      '<div class="sub">围绕「认出反刍 → 减少卷入 → 回到生活」组织，优先推荐前两种核心方式。</div>';
+    var out = '<div class="title">按此刻的状态挑一个</div>';
     CONTENT.exploreGroups.forEach(function (g) {
       out += '<div class="sec-title">' + esc(g.title) + '</div>' +
-        '<div class="sec-sub">' + esc(g.sub) + '</div>' +
+        (g.sub ? '<div class="sec-sub">' + esc(g.sub) + '</div>' : '') +
         g.items.map(function (t) { return exCard(t, true, true); }).join('');
     });
     return out;
@@ -450,12 +449,12 @@
     head(false, true);
     var ncount = getNotes().length;
     var pcount = getPark().length;
-    return '<div class="title">小角落</div><div class="sub">平时还平静时，可以提前准备应对方案，或听一会儿安静的背景音。</div>' +
+    return '<div class="title">小角落</div><div class="sub">平时平静时，也可以来这里准备一下。</div>' +
       '<a class="card click tint-amber tool-featured" style="text-decoration:none;color:inherit" href="#/plan">' +
         '<div class="tool-badge badge-amber">' + ico('mail', 'ico-lg') + '</div>' +
         '<div class="tool-featured-body">' +
-          '<div class="card-head"><span class="name">下次又想起时</span><span class="tag">' + (ncount ? '已留 ' + ncount + ' 张' : '预警与替代计划') + '</span></div>' +
-          '<div class="desc">提前认出容易反刍的触发信号，配上一个具体替代做法</div>' +
+          '<div class="card-head"><span class="name">下次又想起时</span><span class="tag">' + (ncount ? '已留 ' + ncount + ' 张' : '留给下次的纸条') + '</span></div>' +
+          '<div class="desc">趁现在还平静，给下次卡住的自己留张纸条</div>' +
         '</div></a>' +
       '<div class="grid2">' +
         '<a class="card click tint-sage" style="text-decoration:none;color:inherit" href="#/park">' +
@@ -576,9 +575,9 @@
 
     // 可跳过的前测页（0-10 分）
     if (s.kind === 'preCheck') {
-      return '<div class="p-meta"><div><div class="p-name">' + esc(meta.name) + ' · 开始前</div></div></div>' +
+      return '<div class="p-meta"><div><div class="p-name">' + esc(meta.name) + '</div></div></div>' +
         '<div class="title">此刻，你有多难停止反复想这件事？</div>' +
-        '<div class="sub">点一个数字即可直接开始，用来在结束时对比前后变化；也可以直接跳过。</div>' +
+        '<div class="sub">点一个数字直接开始，也可以跳过。</div>' +
         '<div class="guide-stage">' +
           '<div class="card">' + scaleRowHtml('pre-pick', ps.preScore) + '</div>' +
         '</div>' +
@@ -852,7 +851,7 @@
   function vPlan() {
     head(true, false);
     var notes = getNotes();
-    var out = '<div class="title">下次又想起时</div><div class="sub">趁现在还平静，识别容易反复想的触发信号，提前配一个具体替代做法。需要时来这里打开看看。</div>';
+    var out = '<div class="title">下次又想起时</div><div class="sub">趁现在还平静，给下次的自己留张纸条，需要时来翻开。</div>';
     if (!notes.length) out += '<div class="card"><div class="desc">还没有纸条。写一张，留给下次的自己。</div></div>';
     notes.forEach(function (n) {
       out += '<div class="card"><div class="desc">' + esc(n.scene) + '</div><div class="name">' + esc(n.text) + '</div>' +
@@ -872,7 +871,7 @@
         return '<button type="button" class="chip' + (cur === v ? ' on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '">' + esc(v) + '</button>';
       }).join('');
     }
-    return '<div class="title">写一张纸条</div><div class="tip">把常见触发信号和替代做法配在一起。</div>' +
+    return '<div class="title">写一张纸条</div><div class="tip">写下常见场景和你想试的做法。</div>' +
       '<div class="sub" style="margin-top:18px">1. 什么时候容易开始反复想？</div><div>' + chips(CONTENT.scenes, pe.scene, 'pscene') + '</div>' +
       '<input class="input" id="pe-scene" maxlength="20" placeholder="或者自己写一个触发信号" value="' + esc(pe.scene) + '" />' +
       '<div class="sub" style="margin-top:18px">2. 到时候，你愿意试试什么替代做法？</div><div>' + chips(CONTENT.actions, pe.action, 'pact') + '</div>' +
